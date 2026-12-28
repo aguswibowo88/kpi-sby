@@ -6,14 +6,6 @@
   <title>KPI Surabaya</title>
   <meta name="description" content="Dashboard gabungan evaluasi Consumer Good dan Hardware untuk kanal GT, MT, dan E-COM Surabaya.">
   <meta name="theme-color" content="#0e6b52">
-  <!-- Open Graph / Preview Link WhatsApp, Telegram, Sosmed -->
-<meta property="og:type" content="website" />
-<meta property="og:url" content="https://aguswibowo88.github.io/kpi-sby/" />
-<meta property="og:title" content="KPI Surabaya — Dashboard Evaluasi Terpadu" />
-<meta property="og:description" content="Dashboard gabungan evaluasi Consumer Good dan Hardware untuk kanal GT, MT, dan E-COM Surabaya." />
-<meta property="og:image" content="https://aguswibowo88.github.io/kpi-sby/preview-kpi.jpg" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://aguswibowo88.github.io/kpi-sby/preview-kpi.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -72,7 +64,26 @@
     .rowbtn:hover { background: var(--card); }
     .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
     .chip { background: var(--sand); padding: 0 0.95rem; font-weight: 700; }
+    .chart { position: relative; }
     .chart svg { width: 100%; height: auto; display: block; }
+    .chart .hit { cursor: pointer; }
+    .tip {
+      position: absolute;
+      z-index: 3;
+      display: none;
+      min-width: 9.5rem;
+      max-width: 16rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.7rem;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 0.78rem;
+      pointer-events: none;
+    }
+    .tip.on { display: block; }
+    .tip b { display: block; }
+    .tip .gup { color: #9ddec4; font-weight: 700; }
+    .tip .gdown { color: #f3b39a; font-weight: 700; }
     .legend, .latest { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.88rem; margin-top: 0.4rem; }
     .legend i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 99px; margin-right: 0.3rem; }
     .bars { display: flex; flex-direction: column; gap: 0.7rem; }
@@ -507,8 +518,10 @@
       };
     }
 
-    function chartSvg(points, series, kind) {
-      const W = 760, H = 280, pad = { l: 42, r: 8, t: 10, b: 28 };
+    function chartSvg(points, series, kind, withGrowth) {
+      const growthOn = Boolean(withGrowth) && kind === "bar";
+      const W = 760, H = growthOn ? 318 : 280;
+      const pad = { l: 42, r: 16, t: growthOn ? 14 + series.length * 13 : 12, b: 28 };
       const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
       let max = 1;
       points.forEach((point) => series.forEach((item) => { max = Math.max(max, Number(point[item.key]) || 0); }));
@@ -522,33 +535,97 @@
       }
       const n = Math.max(points.length, 1);
       let marks = "";
-      if (kind === "line") {
+      function priorOf(index, key) {
+        for (let i = index - 1; i >= 0; i -= 1) {
+          const value = points[i][key];
+          if (value != null) return Number(value);
+        }
+        return null;
+      }
+      function growthOf(current, previous) {
+        if (current == null || previous == null || previous === 0) return null;
+        return current / previous - 1;
+      }
+      function smoothPath(coords) {
+        const count = coords.length;
+        if (count < 2) return "";
+        const xs = coords.map((item) => item.x);
+        const ys = coords.map((item) => item.y);
+        const delta = [];
+        for (let i = 0; i < count - 1; i += 1) {
+          const dx = xs[i + 1] - xs[i];
+          delta.push(dx === 0 ? 0 : (ys[i + 1] - ys[i]) / dx);
+        }
+        const slope = [delta[0]];
+        for (let i = 1; i < count - 1; i += 1) slope.push(delta[i - 1] * delta[i] <= 0 ? 0 : (delta[i - 1] + delta[i]) / 2);
+        slope.push(delta[count - 2]);
+        for (let i = 0; i < count - 1; i += 1) {
+          if (delta[i] === 0) { slope[i] = 0; slope[i + 1] = 0; continue; }
+          const a = slope[i] / delta[i];
+          const b = slope[i + 1] / delta[i];
+          const sum = a * a + b * b;
+          if (sum > 9) {
+            const scale = 3 / Math.sqrt(sum);
+            slope[i] = scale * a * delta[i];
+            slope[i + 1] = scale * b * delta[i];
+          }
+        }
+        let d = "M" + xs[0].toFixed(1) + "," + ys[0].toFixed(1);
+        for (let i = 0; i < count - 1; i += 1) {
+          const dx = xs[i + 1] - xs[i];
+          d += "C" + (xs[i] + dx / 3).toFixed(1) + "," + (ys[i] + slope[i] * dx / 3).toFixed(1)
+            + " " + (xs[i + 1] - dx / 3).toFixed(1) + "," + (ys[i + 1] - slope[i + 1] * dx / 3).toFixed(1)
+            + " " + xs[i + 1].toFixed(1) + "," + ys[i + 1].toFixed(1);
+        }
+        return d;
+      }
+      function dot(x, y, color, name, label, value, ratio) {
+        const sign = ratio == null ? "flat" : ratio < 0 ? "down" : "up";
+        return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.6" fill="' + color + '" stroke="#fffdf8" stroke-width="1.6"/>'
+          + '<circle class="hit" data-hit="1" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="12" fill="transparent"'
+          + ' data-name="' + esc(name) + '" data-label="' + esc(label) + '" data-omset="' + esc(formatCompact(value)) + '" data-growth="' + esc(formatPct(ratio)) + '" data-sign="' + sign + '"/>';
+      }
+      if (kind === "line" || kind === "trend") {
         const step = innerW / Math.max(n - 1, 1);
-        series.forEach((item) => {
-          const d = points.map((point, index) => (index ? "L" : "M") + (pad.l + index * step).toFixed(1) + "," + yOf(point[item.key] || 0).toFixed(1)).join("");
-          marks += '<path d="' + d + '" fill="none" stroke="' + item.color + '" stroke-width="2.4" stroke-linejoin="round"/>';
-        });
-      } else if (kind === "trend") {
-        const step = innerW / Math.max(n - 1, 1);
-        [["aktual", "#0e6b52", ""], ["forecast", "#b85c38", "6 5"]].forEach(([key, color, dash]) => {
-          let d = "", drawing = false;
+        const drawSeries = kind === "trend"
+          ? [{ key: "aktual", name: "Aktual", color: "#0e6b52", dash: "" }, { key: "forecast", name: "Forecast", color: "#b85c38", dash: "6 5" }]
+          : series.map((item) => ({ key: item.key, name: item.name, color: item.color, dash: "" }));
+        drawSeries.forEach((item) => {
+          let coords = [];
+          let dots = "";
+          const flush = () => {
+            const d = smoothPath(coords);
+            if (d) marks += '<path d="' + d + '" fill="none" stroke="' + item.color + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"' + (item.dash ? ' stroke-dasharray="' + item.dash + '"' : "") + "/>";
+            marks += dots;
+            coords = [];
+            dots = "";
+          };
           points.forEach((point, index) => {
-            const value = point[key];
-            if (value == null) { drawing = false; return; }
-            d += (drawing ? "L" : "M") + (pad.l + index * step).toFixed(1) + "," + yOf(value).toFixed(1);
-            drawing = true;
+            const value = point[item.key];
+            if (value == null) { flush(); return; }
+            const x = pad.l + index * step;
+            const y = yOf(value);
+            coords.push({ x, y });
+            if (!(kind === "trend" && item.key === "forecast" && point.aktual != null)) {
+              dots += dot(x, y, item.color, item.name, point.label, value, growthOf(value, priorOf(index, item.key)));
+            }
           });
-          if (d) marks += '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + "/>";
+          flush();
         });
       } else {
         const group = innerW / n;
-        const bw = Math.min(16, (group * 0.72) / series.length);
+        const bw = Math.min(22, (group * 0.72) / series.length);
         points.forEach((point, index) => {
           const groupX = pad.l + index * group + (group - bw * series.length) / 2;
           series.forEach((item, seriesIndex) => {
             const value = point[item.key] || 0;
             const y = yOf(value);
             marks += '<rect x="' + (groupX + seriesIndex * bw) + '" y="' + y + '" width="' + (bw - 1.5) + '" height="' + Math.max(0, pad.t + innerH - y) + '" fill="' + item.color + '" rx="2"/>';
+            if (growthOn) {
+              const ratio = growthOf(value, index === 0 ? null : Number(points[index - 1][item.key]) || 0);
+              const color = ratio == null ? "#6f675e" : ratio < 0 ? "#b85c38" : "#0e6b52";
+              marks += '<text x="' + (pad.l + index * group + group / 2) + '" y="' + (12 + seriesIndex * 13) + '" text-anchor="middle" fill="' + color + '" font-size="11" font-weight="700">' + esc(formatPct(ratio)) + "</text>";
+            }
           });
         });
       }
@@ -560,8 +637,11 @@
         const x = kind === "bar" ? pad.l + index * stepX + stepX / 2 : pad.l + index * stepX;
         labels += '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" fill="#6f675e" font-size="11">' + esc(point.label) + "</text>";
       });
-      const legend = series.map((item) => '<span class="leg"><i style="background:' + item.color + '"></i>' + esc(item.name) + "</span>").join("");
-      return '<div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img">' + grid + marks + labels + '</svg><div class="legend">' + legend + "</div></div>";
+      const legend = (kind === "trend"
+        ? [{ name: "Aktual", color: "#0e6b52" }, { name: "Forecast", color: "#b85c38" }]
+        : series
+      ).map((item) => '<span class="leg"><i style="background:' + item.color + '"></i>' + esc(item.name) + "</span>").join("");
+      return '<div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img">' + grid + marks + labels + '</svg><div class="tip" role="tooltip"></div><div class="legend">' + legend + "</div></div>";
     }
     function latestLine(points, series) {
       const last = points[points.length - 1];
@@ -623,9 +703,9 @@
         + stat("Selisih kategori", formatCompact(cg - hw), undefined, "Consumer Good di atas Hardware")
         + "</div>"
         + panel("Papan skor", "YTD setara per kanal", windowLabel + " " + year + " dibanding periode yang sama tahun lalu. Ketuk baris untuk membuka evaluasi.", '<div class="grid2">' + scores + "</div>")
-        + panel("Perbandingan 1", "Omset Consumer Good vs Hardware", note, chartSvg(points, CG_HW, kind) + latestLine(points, CG_HW), toggle)
-        + panel("Perbandingan 2", "Consumer Good: GT vs MT vs E-COM", "Omset consumer good dipecah menurut segmen distribusi.", chartSvg(points, CG_SEG, kind) + latestLine(points, CG_SEG))
-        + panel("Perbandingan 3", "Hardware: GT vs MT vs E-COM", "Kanal E-COM hardware memang kecil. Garisnya tetap ditampilkan supaya perbandingannya utuh.", chartSvg(points, HW_SEG, kind) + latestLine(points, HW_SEG))
+        + panel("Perbandingan 1", "Omset Consumer Good vs Hardware", note, chartSvg(points, CG_HW, kind, kind === "bar") + latestLine(points, CG_HW), toggle)
+        + panel("Perbandingan 2", "Consumer Good: GT vs MT vs E-COM", "Omset consumer good dipecah menurut segmen distribusi.", chartSvg(points, CG_SEG, kind, kind === "bar") + latestLine(points, CG_SEG))
+        + panel("Perbandingan 3", "Hardware: GT vs MT vs E-COM", "Kanal E-COM hardware memang kecil. Garisnya tetap ditampilkan supaya perbandingannya utuh.", chartSvg(points, HW_SEG, kind, kind === "bar") + latestLine(points, HW_SEG))
         + "</div>";
     }
 
@@ -715,6 +795,29 @@
         state.view = "evaluasi";
       } else if (kind === "reload") { load(true); return; }
       render();
+    });
+    app.addEventListener("pointerover", (event) => {
+      const hit = event.target.closest("[data-hit]");
+      if (!hit) return;
+      const chart = hit.closest(".chart");
+      const tip = chart ? chart.querySelector(".tip") : null;
+      if (!tip) return;
+      const sign = hit.getAttribute("data-sign");
+      tip.innerHTML = "<b>" + esc(hit.getAttribute("data-name") || "") + "</b><div>" + esc(hit.getAttribute("data-label") || "") + "</div><div>Omset " + esc(hit.getAttribute("data-omset") || "") + '</div><div class="' + (sign === "down" ? "gdown" : sign === "up" ? "gup" : "") + '">Growth ' + esc(hit.getAttribute("data-growth") || "") + "</div>";
+      tip.classList.add("on");
+      const box = chart.getBoundingClientRect();
+      const spot = hit.getBoundingClientRect();
+      const left = Math.min(Math.max(8, spot.left - box.left + 14), Math.max(8, box.width - tip.offsetWidth - 8));
+      let top = spot.top - box.top - tip.offsetHeight - 10;
+      if (top < 4) top = spot.bottom - box.top + 10;
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    });
+    app.addEventListener("pointerout", (event) => {
+      const hit = event.target.closest("[data-hit]");
+      if (!hit || hit.contains(event.relatedTarget)) return;
+      const tip = hit.closest(".chart") ? hit.closest(".chart").querySelector(".tip") : null;
+      if (tip) tip.classList.remove("on");
     });
 
     let pending = null;
