@@ -139,8 +139,19 @@
     @keyframes draw { from { stroke-dashoffset: 340; } }
     @keyframes float { 50% { transform: translateY(-7px); } }
     @keyframes pulse { 50% { transform: scale(1.06); } }
+    .chart { animation: chartIn .48s ease both; }
+    .chart-out-left { animation: chartOutL .24s ease forwards; }
+    .chart-out-right { animation: chartOutR .24s ease forwards; }
+    .chart .node { opacity: 0; animation: fade .35s ease forwards; animation-delay: .42s; }
+    .chart rect.bar { transform-box: fill-box; transform-origin: center bottom; animation: barRise .5s ease both; }
+    @keyframes chartIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+    @keyframes chartOutL { to { opacity: 0; transform: translateX(-22px); } }
+    @keyframes chartOutR { to { opacity: 0; transform: translateX(22px); } }
+    @keyframes barRise { from { opacity: 0; transform: scaleY(.2); } to { opacity: 1; transform: none; } }
+    @keyframes fade { to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
-      .analisa .rise, .grow, .arc, .float, .pulse { animation: none; }
+      .analisa .rise, .grow, .arc, .float, .pulse, .chart, .chart-out-left, .chart-out-right, .chart .node, .chart rect.bar { animation: none; }
+      .chart .node { opacity: 1; }
     }
     footer { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: 0.9rem; }
     .num { font-variant-numeric: tabular-nums; }
@@ -549,6 +560,7 @@
       };
     }
 
+    let chartSeq = 0;
     function chartSvg(points, series, kind, withGrowth) {
       const growthOn = Boolean(withGrowth) && kind === "bar";
       const W = 760, H = growthOn ? 318 : 280;
@@ -612,7 +624,7 @@
       }
       function dot(x, y, color, name, label, value, ratio) {
         const sign = ratio == null ? "flat" : ratio < 0 ? "down" : "up";
-        return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.6" fill="' + color + '" stroke="#fffdf8" stroke-width="1.6"/>'
+        return '<circle class="node" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.6" fill="' + color + '" stroke="#fffdf8" stroke-width="1.6"/>'
           + '<circle class="hit" data-hit="1" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="12" fill="transparent"'
           + ' data-name="' + esc(name) + '" data-label="' + esc(label) + '" data-omset="' + esc(formatCompact(value)) + '" data-growth="' + esc(formatPct(ratio)) + '" data-sign="' + sign + '"/>';
       }
@@ -626,7 +638,7 @@
           let dots = "";
           const flush = () => {
             const d = smoothPath(coords);
-            if (d) marks += '<path d="' + d + '" fill="none" stroke="' + item.color + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"' + (item.dash ? ' stroke-dasharray="' + item.dash + '"' : "") + "/>";
+            if (d) marks += '<path class="' + (item.dash ? "guide" : "line") + '" d="' + d + '" fill="none" stroke="' + item.color + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"' + (item.dash ? ' stroke-dasharray="' + item.dash + '"' : "") + "/>";
             marks += dots;
             coords = [];
             dots = "";
@@ -651,7 +663,7 @@
           series.forEach((item, seriesIndex) => {
             const value = point[item.key] || 0;
             const y = yOf(value);
-            marks += '<rect x="' + (groupX + seriesIndex * bw) + '" y="' + y + '" width="' + (bw - 1.5) + '" height="' + Math.max(0, pad.t + innerH - y) + '" fill="' + item.color + '" rx="2"/>';
+            marks += '<rect class="bar" style="animation-delay:' + (index * 0.045).toFixed(2) + 's" x="' + (groupX + seriesIndex * bw) + '" y="' + y + '" width="' + (bw - 1.5) + '" height="' + Math.max(0, pad.t + innerH - y) + '" fill="' + item.color + '" rx="2"/>';
             if (growthOn) {
               const ratio = growthOf(value, index === 0 ? null : Number(points[index - 1][item.key]) || 0);
               const color = ratio == null ? "#6f675e" : ratio < 0 ? "#b85c38" : "#0e6b52";
@@ -672,7 +684,9 @@
         ? [{ name: "Aktual", color: "#0e6b52" }, { name: "Forecast", color: "#b85c38" }]
         : series
       ).map((item) => '<span class="leg"><i style="background:' + item.color + '"></i>' + esc(item.name) + "</span>").join("");
-      return '<div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img">' + grid + marks + labels + '</svg><div class="tip" role="tooltip"></div><div class="legend">' + legend + "</div></div>";
+      const delay = (chartSeq * 0.09).toFixed(2);
+      chartSeq += 1;
+      return '<div class="chart" style="animation-delay:' + delay + 's"><svg viewBox="0 0 ' + W + " " + H + '" role="img">' + grid + marks + labels + '</svg><div class="tip" role="tooltip"></div><div class="legend">' + legend + "</div></div>";
     }
     function latestLine(points, series) {
       const last = points[points.length - 1];
@@ -888,6 +902,7 @@
     }
 
     function render() {
+      chartSeq = 0;
       const data = state.data;
       let body = "";
       if (state.error) body += '<section class="panel"><h2>Data belum masuk</h2><p class="muted">' + esc(state.error) + "</p></section>";
@@ -903,6 +918,30 @@
         + '<nav class="tabs" aria-label="Bagian laporan"><button class="tab' + (state.view === "ringkas" ? " on" : "") + '" type="button" data-act="view:ringkas">Ringkasan</button><button class="tab' + (state.view === "evaluasi" ? " on" : "") + '" type="button" data-act="view:evaluasi">Evaluasi</button><button class="tab' + (state.view === "analisa" ? " on" : "") + '" type="button" data-act="view:analisa">Analisa</button></nav>'
         + body
         + '<footer>Sumber: Data KPI Surabaya. Menggabungkan evaluasi E-COM, GT, Hardware, dan MT dalam satu omset brutto.</footer>';
+      playCharts();
+    }
+
+    function playCharts() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      requestAnimationFrame(() => {
+        app.querySelectorAll(".chart path.line").forEach((path, index) => {
+          const len = path.getTotalLength();
+          if (!len) return;
+          path.style.strokeDasharray = String(len);
+          path.style.strokeDashoffset = String(len);
+          path.style.transition = "stroke-dashoffset .75s ease " + (index * 0.12) + "s";
+          requestAnimationFrame(() => { path.style.strokeDashoffset = "0"; });
+        });
+      });
+    }
+    let swapTimer = 0;
+    function renderSwapped() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { render(); return; }
+      const charts = [...app.querySelectorAll(".chart")];
+      if (!charts.length) { render(); return; }
+      charts.forEach((chart, index) => chart.classList.add(index % 2 ? "chart-out-right" : "chart-out-left"));
+      clearTimeout(swapTimer);
+      swapTimer = setTimeout(render, 230);
     }
 
     app.addEventListener("click", (event) => {
@@ -921,7 +960,7 @@
         state.slice = { kategori: parts[0], seg: parts[1] };
         state.view = "evaluasi";
       } else if (kind === "reload") { load(true); return; }
-      render();
+      renderSwapped();
     });
     app.addEventListener("pointerover", (event) => {
       const hit = event.target.closest("[data-hit]");
