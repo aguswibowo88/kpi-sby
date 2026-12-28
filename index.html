@@ -139,14 +139,8 @@
     @keyframes draw { from { stroke-dashoffset: 340; } }
     @keyframes float { 50% { transform: translateY(-7px); } }
     @keyframes pulse { 50% { transform: scale(1.06); } }
-    .chart { animation: chartIn .32s ease both; contain: layout paint; }
-    .chart-out-left { animation: chartOutL .16s ease forwards; pointer-events: none; }
-    .chart-out-right { animation: chartOutR .16s ease forwards; pointer-events: none; }
-    @keyframes chartIn { from { opacity: 0; transform: translate3d(16px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
-    @keyframes chartOutL { to { opacity: 0; transform: translate3d(-16px, 0, 0); } }
-    @keyframes chartOutR { to { opacity: 0; transform: translate3d(16px, 0, 0); } }
     @media (prefers-reduced-motion: reduce) {
-      .analisa .rise, .grow, .arc, .float, .pulse, .chart, .chart-out-left, .chart-out-right { animation: none; }
+      .analisa .rise, .grow, .arc, .float, .pulse { animation: none; }
     }
     footer { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: 0.9rem; }
     .num { font-variant-numeric: tabular-nums; }
@@ -555,7 +549,6 @@
       };
     }
 
-    let chartSeq = 0;
     function chartSvg(points, series, kind, withGrowth) {
       const growthOn = Boolean(withGrowth) && kind === "bar";
       const W = 760, H = growthOn ? 318 : 280;
@@ -679,9 +672,7 @@
         ? [{ name: "Aktual", color: "#0e6b52" }, { name: "Forecast", color: "#b85c38" }]
         : series
       ).map((item) => '<span class="leg"><i style="background:' + item.color + '"></i>' + esc(item.name) + "</span>").join("");
-      const delay = Math.min(chartSeq, 2) * 0.05;
-      chartSeq += 1;
-      return '<div class="chart" style="animation-delay:' + delay + 's"><svg viewBox="0 0 ' + W + " " + H + '" role="img">' + grid + marks + labels + '</svg><div class="tip" role="tooltip"></div><div class="legend">' + legend + "</div></div>";
+      return '<div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img">' + grid + marks + labels + '</svg><div class="tip" role="tooltip"></div><div class="legend">' + legend + "</div></div>";
     }
     function latestLine(points, series) {
       const last = points[points.length - 1];
@@ -897,7 +888,6 @@
     }
 
     function render() {
-      chartSeq = 0;
       const data = state.data;
       let body = "";
       if (state.error) body += '<section class="panel"><h2>Data belum masuk</h2><p class="muted">' + esc(state.error) + "</p></section>";
@@ -913,15 +903,6 @@
         + '<nav class="tabs" aria-label="Bagian laporan"><button class="tab' + (state.view === "ringkas" ? " on" : "") + '" type="button" data-act="view:ringkas">Ringkasan</button><button class="tab' + (state.view === "evaluasi" ? " on" : "") + '" type="button" data-act="view:evaluasi">Evaluasi</button><button class="tab' + (state.view === "analisa" ? " on" : "") + '" type="button" data-act="view:analisa">Analisa</button></nav>'
         + body
         + '<footer>Sumber: Data KPI Surabaya. Menggabungkan evaluasi E-COM, GT, Hardware, dan MT dalam satu omset brutto.</footer>';
-    }
-
-    let swapTimer = 0;
-    function renderSwapped() {
-      if (swapTimer) return;
-      const charts = app.querySelectorAll(".chart");
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !charts.length) { render(); return; }
-      for (let i = 0; i < charts.length; i += 1) charts[i].classList.add(i % 2 ? "chart-out-right" : "chart-out-left");
-      swapTimer = setTimeout(() => { swapTimer = 0; render(); }, 160);
     }
 
     app.addEventListener("click", (event) => {
@@ -940,7 +921,7 @@
         state.slice = { kategori: parts[0], seg: parts[1] };
         state.view = "evaluasi";
       } else if (kind === "reload") { load(true); return; }
-      renderSwapped();
+      render();
     });
     app.addEventListener("pointerover", (event) => {
       const hit = event.target.closest("[data-hit]");
