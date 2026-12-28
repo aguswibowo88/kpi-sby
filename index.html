@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KPI Surabaya</title>
+  <meta name="description" content="Dashboard gabungan evaluasi Consumer Good dan Hardware untuk kanal GT, MT, dan E-COM Surabaya.">
+  <meta name="theme-color" content="#0e6b52">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --ink: #1c1915;
+      --muted: #6f675e;
+      --line: #e4dcd0;
+      --card: #fffdf8;
+      --sand: #efe6d6;
+      --forest: #0e6b52;
+      --copper: #b85c38;
+      --navy: #24344d;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink); }
+    body { font-family: Manrope, ui-sans-serif, system-ui, sans-serif; line-height: 1.5; }
+    h1, h2, h3, .display { font-family: Fraunces, Georgia, serif; line-height: 1.15; font-weight: 560; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+    .wrap { max-width: 72rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+    header.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--line); padding-bottom: 1.25rem; margin-bottom: 1rem; }
+    .kicker { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--forest); }
+    h1 { margin: 0.15rem 0 0; font-size: clamp(2.2rem, 5vw, 3.2rem); }
+    .lead { max-width: 38rem; margin: 0.5rem 0 0; color: var(--muted); font-size: 0.92rem; }
+    .tools { display: flex; align-items: center; gap: 0.5rem; }
+    .pill, .btn, .chip, .tab { min-height: 2.75rem; border-radius: 999px; border: 0; }
+    .pill { display: inline-flex; align-items: center; background: var(--sand); padding: 0 0.9rem; font-size: 0.9rem; font-weight: 700; }
+    .btn { background: var(--card); border: 1px solid var(--line); padding: 0 1rem; font-weight: 700; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .tab { padding: 0 1.15rem; font-weight: 700; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+    .tab.on, .chip.on { background: var(--forest); color: var(--paper); box-shadow: none; }
+    .note { background: var(--sand); border: 1px solid var(--line); border-radius: 1rem; padding: 0.8rem 1rem; font-size: 0.92rem; margin-bottom: 1rem; }
+    .stack { display: flex; flex-direction: column; gap: 1rem; }
+    .grid4, .grid2 { display: grid; gap: 0.75rem; }
+    .grid4 { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+    .grid2 { grid-template-columns: 1fr; }
+    @media (min-width: 900px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+    .card, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.05rem; }
+    .stat p { margin: 0; }
+    .stat .label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .stat .value { margin-top: 0.4rem; font-size: 1.85rem; }
+    .up { color: var(--forest); font-weight: 700; }
+    .down { color: var(--copper); font-weight: 700; }
+    .muted { color: var(--muted); }
+    .panel h2 { margin: 0.1rem 0 0; font-size: 1.55rem; }
+    .panel .sub { margin: 0.35rem 0 0.8rem; color: var(--muted); font-size: 0.9rem; max-width: 46rem; }
+    .headrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.7rem; align-items: flex-end; }
+    .toggle { display: inline-flex; background: var(--sand); border-radius: 999px; padding: 0.2rem; }
+    .toggle button { min-height: 2.5rem; border: 0; border-radius: 999px; background: transparent; padding: 0 0.9rem; font-weight: 700; }
+    .toggle button.on { background: var(--ink); color: var(--paper); }
+    .score { background: var(--sand); border-radius: 1rem; padding: 0.7rem; }
+    .score h3 { margin: 0.2rem 0.4rem 0.4rem; font-size: 1.3rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+    .rowbtn { width: 100%; min-height: 2.75rem; display: grid; grid-template-columns: 4rem 3rem 1fr auto; gap: 0.4rem; align-items: center; text-align: left; background: transparent; border: 0; border-radius: 0.7rem; padding: 0 0.4rem; }
+    .rowbtn:hover { background: var(--card); }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
+    .chip { background: var(--sand); padding: 0 0.95rem; font-weight: 700; }
+    .chart svg { width: 100%; height: auto; display: block; }
+    .legend, .latest { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.88rem; margin-top: 0.4rem; }
+    .legend i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 99px; margin-right: 0.3rem; }
+    .bars { display: flex; flex-direction: column; gap: 0.7rem; }
+    .bars .top, .rank { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.9rem; }
+    .track { height: 0.5rem; background: var(--sand); border-radius: 99px; overflow: hidden; margin-top: 0.25rem; }
+    .track > div { height: 100%; background: var(--forest); border-radius: 99px; }
+    .track.copper > div { background: var(--copper); }
+    .track.navy > div { background: var(--navy); }
+    .rank { align-items: center; }
+    .rank span { width: 8.5rem; flex: none; }
+    .rank b { width: 6.2rem; text-align: right; font-weight: 600; }
+    .rank .track { flex: 1; margin: 0; }
+    ul.items { list-style: none; margin: 0; padding: 0; }
+    ul.items li { display: grid; gap: 0.15rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+    ul.items li:last-child { border-bottom: 0; }
+    @media (min-width: 700px) {
+      ul.items li { grid-template-columns: 1.4fr repeat(3, 1fr); align-items: baseline; gap: 0.6rem; }
+      ul.items li p:not(:first-child) { text-align: right; }
+      .hide-sm { display: none; }
+    }
+    .mom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+    @media (min-width: 700px) { .mom { grid-template-columns: repeat(6, 1fr); } }
+    @media (min-width: 1000px) { .mom { grid-template-columns: repeat(12, 1fr); } }
+    .mom li { list-style: none; text-align: center; font-size: 0.72rem; }
+    .mom .col { height: 5.5rem; display: flex; align-items: flex-end; justify-content: center; }
+    .mom .col i { display: block; width: 1.1rem; border-radius: 0.3rem 0.3rem 0 0; }
+    .pos { background: var(--forest); }
+    .neg { background: var(--copper); }
+    footer { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: 0.9rem; }
+    .num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <main class="wrap" id="app"></main>
+  <script>
+    const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQL_lGy9eKUdsUSupnIm5bTbFK3VKgnB6NVvB3ZFJ22zOYUiZWUJ7qKwg9yM0JLrA7mIPZSKOZMIoss/pub?output=csv";
+    const MONTH_SHORT = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
+    const MONTH_NAME = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const MONTH_TOKEN = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MEI: 5, MAY: 5, JUN: 6, JUL: 7, AGU: 8, AGS: 8, AUG: 8, SEP: 9, OKT: 10, OCT: 10, NOV: 11, DES: 12, DEC: 12 };
+    const KATEGORI = ["CONSUMER GOOD", "HARDWARE"];
+    const SEGMEN = ["GT", "MT", "E-COM"];
+    const CG_HW = [{ key: "cg", name: "Consumer Good", color: "#0e6b52" }, { key: "hw", name: "Hardware", color: "#b85c38" }];
+    const CG_SEG = [{ key: "cgGt", name: "GT", color: "#0e6b52" }, { key: "cgMt", name: "MT", color: "#24344d" }, { key: "cgEc", name: "E-COM", color: "#b85c38" }];
+    const HW_SEG = [{ key: "hwGt", name: "GT", color: "#0e6b52" }, { key: "hwMt", name: "MT", color: "#24344d" }, { key: "hwEc", name: "E-COM", color: "#b85c38" }];
+    const YEAR_COLORS = ["#24344d", "#0e6b52", "#b85c38"];
+
+    const state = { view: "ringkas", grain: "month", slice: { kategori: "ALL", seg: "ALL" }, data: null, error: "", loading: true, progress: null };
+    const app = document.getElementById("app");
+
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"\']/g, (ch) => {
+        if (ch === "&") return "&amp;";
+        if (ch === "<") return "&lt;";
+        if (ch === ">") return "&gt;";
+        if (ch === "\"") return "&quot;";
+        return "&#39;";
+      });
+    }
+    function monthOf(ym) { const year = Math.floor((ym - 1) / 12); return ym - year * 12; }
+    function yearOf(ym) { return Math.floor((ym - 1) / 12); }
+    function ymLabel(ym) { return MONTH_SHORT[monthOf(ym)] + " " + String(yearOf(ym)).slice(2); }
+    function periodLabel(ym) { return MONTH_NAME[monthOf(ym)] + " " + yearOf(ym); }
+    function trimNumber(value) {
+      const digits = Math.abs(value) >= 10 ? 1 : 2;
+      return value.toLocaleString("id-ID", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+    }
+    function formatIdr(value) {
+      return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Math.round(value));
+    }
+    function formatCompact(value) {
+      const sign = value < 0 ? "−" : "";
+      const abs = Math.abs(value);
+      if (abs >= 1e9) return sign + "Rp " + trimNumber(abs / 1e9) + " M";
+      if (abs >= 1e6) return sign + "Rp " + trimNumber(abs / 1e6) + " jt";
+      return sign + formatIdr(abs);
+    }
+    function formatAxis(value) { return trimNumber(value / 1e9); }
+    function formatPct(ratio) {
+      if (ratio == null || !Number.isFinite(ratio)) return "–";
+      const sign = ratio > 0 ? "+" : ratio < 0 ? "−" : "";
+      return sign + trimNumber(Math.abs(ratio * 100)) + "%";
+    }
+    function formatQty(value) { return Math.round(value).toLocaleString("id-ID"); }
+    function delta(ratio) {
+      if (ratio == null || !Number.isFinite(ratio)) return '<span class="muted">–</span>';
+      return '<span class="' + (ratio < 0 ? "down" : "up") + '">' + esc(formatPct(ratio)) + "</span>";
+    }
+    function parseAmount(value) {
+      let text = String(value || "").trim().replace(/Rp|IDR/gi, "").replace(/\s/g, "");
+      if (!text || text === "-" || text === "—") return 0;
+      const negative = text.startsWith("-");
+      if (negative) text = text.slice(1);
+      if (/^\d{1,3}(\.\d{3})+$/.test(text)) text = text.replace(/\./g, "");
+      else if (/^\d{1,3}(,\d{3})+$/.test(text)) text = text.replace(/,/g, "");
+      else text = text.replace(/,/g, "");
+      const number = Number(text);
+      if (!Number.isFinite(number)) return 0;
+      return negative ? -number : number;
+    }
+    function parseCsv(source) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let quoted = false;
+      const input = String(source).replace(/^\uFEFF/, "");
+      for (let i = 0; i < input.length; i += 1) {
+        const ch = input[i];
+        if (quoted) {
+          if (ch === '"') {
+            if (input[i + 1] === '"') { cell += '"'; i += 1; }
+            else quoted = false;
+          } else cell += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ",") { row.push(cell); cell = ""; }
+        else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+        else if (ch !== "\r") cell += ch;
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter((item) => item.some((value) => String(value).trim() !== ""));
+    }
+    function monthNumber(text) {
+      const token = String(text || "").trim().replace(/\./g, "-").split(/[-\s]/)[0].toUpperCase().slice(0, 3);
+      return MONTH_TOKEN[token] || 0;
+    }
+    function rowsFromCsv(table) {
+      if (table.length < 2) return [];
+      const header = table[0].map((name) => String(name).trim().toUpperCase());
+      const yearIndex = header.indexOf("TAHUN");
+      const monthIndex = header.indexOf("BULAN");
+      const customerIndex = header.indexOf("NM_PLG");
+      const kategoriIndex = header.indexOf("KATEGORI");
+      const segIndex = header.indexOf("SEG");
+      const brandIndex = header.indexOf("MERK");
+      const itemIndex = header.indexOf("NM_BRG");
+      const statusIndex = header.indexOf("STAT_PO");
+      const qtyIndex = header.findIndex((name) => name.includes("QTY"));
+      const amountIndex = header.findIndex((name) => name.includes("BRUTTO"));
+      if ([yearIndex, monthIndex, customerIndex, amountIndex].some((index) => index < 0)) return [];
+      const rows = [];
+      table.slice(1).forEach((line) => {
+        const year = Number(line[yearIndex]);
+        const month = monthNumber(line[monthIndex] || "");
+        const kategori = String(kategoriIndex < 0 ? "" : line[kategoriIndex] || "").trim().toUpperCase();
+        const seg = String(segIndex < 0 ? "" : line[segIndex] || "").trim().toUpperCase();
+        if (!year || !month || (kategori !== "CONSUMER GOOD" && kategori !== "HARDWARE")) return;
+        if (seg !== "GT" && seg !== "MT" && seg !== "E-COM") return;
+        rows.push({
+          year, month, ym: year * 12 + month, kategori, seg,
+          customer: String(line[customerIndex] || "").trim(),
+          brand: brandIndex < 0 ? "" : String(line[brandIndex] || "").trim(),
+          item: itemIndex < 0 ? "" : String(line[itemIndex] || "").trim(),
+          status: statusIndex < 0 ? "" : String(line[statusIndex] || "").trim().toUpperCase(),
+          qty: qtyIndex < 0 ? 0 : parseAmount(line[qtyIndex] || ""),
+          amount: parseAmount(line[amountIndex] || "")
+        });
+      });
+      return rows;
+    }
+    function latestCompleteYm(rows, now) {
+      const sums = new Map();
+      let max = 0;
+      rows.forEach((row) => {
+        sums.set(row.ym, (sums.get(row.ym) || 0) + row.amount);
+        if (row.ym > max) max = row.ym;
+      });
+      if (!max) return { asOf: 0, droppedYm: null };
+      const current = now.getFullYear() * 12 + now.getMonth() + 1;
+      if (max === current) {
+        const prev = sums.get(max - 1) || 0;
+        const currentValue = sums.get(max) || 0;
+        if (prev > 0 && currentValue < prev * 0.5) return { asOf: max - 1, droppedYm: max };
+      }
+      return { asOf: max, droppedYm: null };
+    }
+    function inSlice(row, slice) {
+      if (slice.kategori !== "ALL" && row.kategori !== slice.kategori) return false;
+      if (slice.seg !== "ALL" && row.seg !== slice.seg) return false;
+      return true;
+    }
+    function shortCustomer(name) {
+      const key = name.toUpperCase();
+      if (key.includes("SHOPEE")) return "Shopee";
+      if (key.includes("TOKOPEDIA")) return "Tokopedia";
+      if (key.includes("LAZADA")) return "Lazada";
+      if (key.includes("BLIBLI")) return "Blibli";
+      if (key.includes("TIKTOK") || key.includes("TIK TOK")) return "TikTok";
+      if (key.includes("SEMERU")) return "Mitra Semeru";
+      if (key.includes("ALFA")) return "Alfa Gift";
+      if (key.includes("BERHASIL")) return "Berhasil Tumbuh";
+      if (key.includes("MITRA 10")) return "Mitra 10";
+      if (key.includes("ACE HARDWARE")) return "Ace Hardware";
+      if (key.includes("DEPO BANGUNAN")) return "Depo Bangunan";
+      if (key.includes("INFORMA")) return "Informa";
+      if (key.includes("BANGUN INDAH")) return "BIG";
+      const cleaned = name.replace(/^(PT\.?|CV\.?)\s+/i, "").trim();
+      return cleaned.length > 22 ? cleaned.slice(0, 21) + "…" : cleaned;
+    }
+    function statusLabel(status) {
+      if (status === "BELI PUTUS") return "Beli Putus";
+      if (status === "S.OUT") return "Sell Out";
+      if (status === "CASH") return "Cash";
+      if (status === "DIKIRIM") return "Dikirim";
+      if (!status) return "Tanpa status";
+      return status.toLowerCase().replace(/\b[\p{L}\p{N}]/gu, (char) => char.toUpperCase());
+    }
+    function namedBrand(name) { return Boolean(String(name || "").trim()) && !/^\(blank\)$/i.test(String(name).trim()); }
+    function ytdRange(asOf, yearShift) {
+      const year = yearOf(asOf) + (yearShift || 0);
+      const month = monthOf(asOf);
+      return { start: year * 12 + 1, end: year * 12 + month };
+    }
+    function addMap(map, key, amount) { if (!key) return; map.set(key, (map.get(key) || 0) + amount); }
+    function rankMap(map, limit) {
+      const total = [...map.values()].reduce((sum, value) => sum + value, 0);
+      return [...map.entries()].filter((item) => item[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, limit)
+        .map(([name, value]) => ({ name, value, pct: total ? (value / total) * 100 : 0 }));
+    }
+    function blankPoint(label) { return { label, cg: 0, hw: 0, cgGt: 0, cgMt: 0, cgEc: 0, hwGt: 0, hwMt: 0, hwEc: 0 }; }
+    function buildComparison(rows, asOf, grain) {
+      if (!asOf || !rows.length) return [];
+      const month = monthOf(asOf);
+      const points = [];
+      if (grain === "month") {
+        for (let ym = asOf - 17; ym <= asOf; ym += 1) points.push(blankPoint(ymLabel(ym)));
+      } else {
+        const firstYear = rows.reduce((min, row) => Math.min(min, row.year), yearOf(asOf));
+        for (let year = firstYear; year <= yearOf(asOf); year += 1) points.push(blankPoint(String(year)));
+      }
+      const index = new Map(points.map((point, i) => [grain === "month" ? asOf - 17 + i : Number(point.label), i]));
+      rows.forEach((row) => {
+        if (row.ym > asOf) return;
+        let key = null;
+        if (grain === "month") { if (row.ym < asOf - 17) return; key = row.ym; }
+        else if (row.month <= month) key = row.year;
+        if (key == null || !index.has(key)) return;
+        const point = points[index.get(key)];
+        if (row.kategori === "CONSUMER GOOD") {
+          point.cg += row.amount;
+          if (row.seg === "GT") point.cgGt += row.amount;
+          else if (row.seg === "MT") point.cgMt += row.amount;
+          else point.cgEc += row.amount;
+        } else {
+          point.hw += row.amount;
+          if (row.seg === "GT") point.hwGt += row.amount;
+          else if (row.seg === "MT") point.hwMt += row.amount;
+          else point.hwEc += row.amount;
+        }
+      });
+      return points;
+    }
+    function scoreboard(rows, asOf) {
+      const now = ytdRange(asOf);
+      const prev = ytdRange(asOf, -1);
+      const board = {
+        "CONSUMER GOOD": { GT: { now: 0, prev: 0 }, MT: { now: 0, prev: 0 }, "E-COM": { now: 0, prev: 0 } },
+        HARDWARE: { GT: { now: 0, prev: 0 }, MT: { now: 0, prev: 0 }, "E-COM": { now: 0, prev: 0 } }
+      };
+      rows.forEach((row) => {
+        const cell = board[row.kategori][row.seg];
+        if (row.ym >= now.start && row.ym <= now.end) cell.now += row.amount;
+        else if (row.ym >= prev.start && row.ym <= prev.end) cell.prev += row.amount;
+      });
+      return board;
+    }
+    function sumWindow(map, start, end) { let total = 0; for (let ym = start; ym <= end; ym += 1) total += map.get(ym) || 0; return total; }
+    function yearSeries(rows, years, throughMonth, keyOf, limit) {
+      const totals = new Map();
+      const byYear = new Map();
+      rows.forEach((row) => {
+        if (!years.includes(row.year) || row.month > throughMonth) return;
+        const key = keyOf(row);
+        if (!key) return;
+        totals.set(key, (totals.get(key) || 0) + row.amount);
+        if (!byYear.has(key)) byYear.set(key, new Map());
+        const bucket = byYear.get(key);
+        bucket.set(row.year, (bucket.get(row.year) || 0) + row.amount);
+      });
+      const series = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([name]) => ({
+        name, values: years.map((year) => byYear.get(name).get(year) || 0)
+      }));
+      return { years, series };
+    }
+    function buildStock(rows, asOf) {
+      const start = asOf - 11;
+      const map = new Map();
+      rows.forEach((row) => {
+        if (!row.item || row.ym < start || row.ym > asOf) return;
+        if (!map.has(row.item)) map.set(row.item, new Map());
+        const months = map.get(row.item);
+        const current = months.get(row.ym) || { amount: 0, qty: 0 };
+        current.amount += row.amount;
+        current.qty += row.qty;
+        months.set(row.ym, current);
+      });
+      return [...map.entries()].map(([name, months]) => {
+        let total = 0, qty = 0, max = 0;
+        months.forEach((value) => { total += value.amount; qty += value.qty; if (value.amount > max) max = value.amount; });
+        const avg = total / 12;
+        const avg3 = [asOf - 2, asOf - 1, asOf].reduce((sum, ym) => sum + ((months.get(ym) || {}).amount || 0), 0) / 3;
+        const price = qty ? total / qty : 0;
+        const buff = price ? Math.round((((avg3 + max) / 2) * 3) / price) : 0;
+        return { name, avg, max, buff };
+      }).sort((a, b) => b.avg - a.avg).slice(0, 10);
+    }
+    function buildDeclines(rows, asOf) {
+      const map = new Map();
+      rows.forEach((row) => {
+        if (!row.item) return;
+        if (!map.has(row.item)) map.set(row.item, { recent: 0, prior: 0 });
+        const bucket = map.get(row.item);
+        if (row.ym >= asOf - 11 && row.ym <= asOf) bucket.recent += row.amount;
+        else if (row.ym >= asOf - 23 && row.ym <= asOf - 12) bucket.prior += row.amount;
+      });
+      return [...map.entries()].filter((item) => item[1].recent > 0 && item[1].prior > item[1].recent)
+        .map(([name, value]) => ({ name, prior: value.prior, recent: value.recent, pct: (value.recent - value.prior) / value.prior, overlap: false }))
+        .sort((a, b) => a.pct - b.pct);
+    }
+    function labelKategori(kategori) { return kategori === "CONSUMER GOOD" ? "Consumer Good" : "Hardware"; }
+    function mixFor(rows, range, slice) {
+      const map = new Map();
+      rows.forEach((row) => {
+        if (row.ym < range.start || row.ym > range.end) return;
+        const key = slice.seg === "ALL" ? row.seg : slice.kategori === "ALL" ? labelKategori(row.kategori) : row.seg;
+        addMap(map, key, row.amount);
+      });
+      return rankMap(map, 4);
+    }
+    function buildRisk(rows, customers, monthSums, asOf) {
+      const ranked = [...customers.entries()].sort((a, b) => b[1] - a[1]);
+      const total = ranked.reduce((sum, item) => sum + item[1], 0);
+      const through = monthOf(asOf);
+      const latestYear = yearOf(asOf);
+      const byItem = new Map();
+      const allItems = new Map();
+      rows.forEach((row) => {
+        if (!row.item) return;
+        addMap(allItems, row.item, row.amount);
+        if (row.year < 2023 || row.year > latestYear || row.month > through) return;
+        if (!byItem.has(row.item)) byItem.set(row.item, new Map());
+        const years = byItem.get(row.item);
+        years.set(row.year, (years.get(row.year) || 0) + row.amount);
+      });
+      const dead = [...byItem.entries()].map(([name, years]) => {
+        const present = [...years.keys()].sort((a, b) => a - b);
+        const firstYear = present[0] || 0;
+        const first = years.get(firstYear) || 0;
+        const latest = years.get(latestYear) || 0;
+        return { name, firstYear, first, latest, drop: first ? (latest - first) / first : 0, count: present.length };
+      }).filter((item) => item.count >= 2 && item.first >= 1000000 && item.drop <= -0.5)
+        .sort((a, b) => a.drop - b.drop).slice(0, 5);
+      const mom = [];
+      for (let ym = asOf - 11; ym <= asOf; ym += 1) {
+        const previous = monthSums.get(ym - 1) || 0;
+        if (!previous) continue;
+        mom.push({ label: ymLabel(ym), pct: ((monthSums.get(ym) || 0) - previous) / previous });
+      }
+      const itemRank = [...allItems.entries()].filter((item) => item[1] > 0).sort((a, b) => b[1] - a[1]);
+      const revenue = itemRank.reduce((sum, item) => sum + item[1], 0);
+      const heroes = itemRank.slice(0, 3);
+      const heroValue = heroes.reduce((sum, item) => sum + item[1], 0);
+      return {
+        leader: ranked[0] ? ranked[0][0] : "—",
+        share: total ? (ranked[0] ? ranked[0][1] : 0) / total : 0,
+        dead, mom,
+        heroNames: heroes.map((item) => item[0]).join(", "),
+        heroShare: revenue ? heroValue / revenue : 0
+      };
+    }
+    function buildInsights(input) {
+      const next = periodLabel(input.asOf + 1);
+      const growth = input.forecastGrowth == null ? "pergerakan" : (input.forecastGrowth >= 0 ? "kenaikan " : "penurunan ") + formatPct(input.forecastGrowth);
+      const channel = input.customersRank[0] ? input.customersRank[0].name : "kanal utama";
+      const brand = input.brandsRank[0] ? input.brandsRank[0].name : "merek utama";
+      const weakest = [...input.customersRank].sort((a, b) => a.value - b.value)[0];
+      const overlap = input.declines.filter((row) => row.overlap).slice(0, 2).map((row) => row.name);
+      const mixText = input.mix.map((row) => row.name + " " + Math.round(row.pct) + "%").join(", ");
+      return [
+        { title: "Anggaran mengikuti forecast", body: "Proyeksi " + next + " bergerak " + growth + " menjadi " + formatCompact(input.forecastValue) + ". Siapkan dorongan di " + channel + ", terutama merek " + brand + "." },
+        { title: "Promosi item yang turun", body: overlap.length ? "Prioritaskan " + overlap.join(" dan ") + ". Keduanya masih masuk omset besar, tetapi 12 bulan terakhir lebih rendah dari 12 bulan sebelumnya." : "Arahkan promo ke SKU yang masih terjual tetapi turun dibanding 12 bulan sebelumnya, bukan ke item yang sudah mati." },
+        { title: weakest ? "Naikkan " + weakest.name : "Seimbangkan kanal", body: weakest ? weakest.name + " adalah kontributor terkecil di antara yang masih masuk daftar atas (" + Math.round(weakest.pct) + "% omset tahun berjalan). Perlu program khusus supaya tidak tertinggal dari " + channel + "." : "Belum ada kanal pembanding pada irisan ini." },
+        { title: "Jaga buffer stok", body: input.stock[1] ? "Amankan " + input.stock[0].name + " dan " + input.stock[1].name + ". Buffer 3 bulan dihitung dari rata-rata 3 bulan terakhir dan bulan puncak, dibagi harga rata-rata." : "Jaga stok " + (input.stock[0] ? input.stock[0].name : "item unggulan") + ". Komposisi tahun berjalan: " + (mixText || "belum cukup data") + "." }
+      ];
+    }
+    function evaluate(rows, asOf, slice) {
+      const filtered = rows.filter((row) => row.ym <= asOf && inSlice(row, slice));
+      const now = ytdRange(asOf);
+      const prev = ytdRange(asOf, -1);
+      let ytd = 0, ytdPrev = 0, qty = 0;
+      const ytdCustomers = new Set();
+      const customerYtd = new Map(), brandYtd = new Map(), statusYtd = new Map(), monthSums = new Map(), allCustomers = new Map();
+      filtered.forEach((row) => {
+        monthSums.set(row.ym, (monthSums.get(row.ym) || 0) + row.amount);
+        if (row.customer) addMap(allCustomers, shortCustomer(row.customer), row.amount);
+        if (row.ym >= now.start && row.ym <= now.end) {
+          ytd += row.amount; qty += row.qty;
+          if (row.customer) { ytdCustomers.add(row.customer); addMap(customerYtd, shortCustomer(row.customer), row.amount); }
+          if (namedBrand(row.brand)) addMap(brandYtd, row.brand, row.amount);
+          addMap(statusYtd, statusLabel(row.status), row.amount);
+        } else if (row.ym >= prev.start && row.ym <= prev.end) ytdPrev += row.amount;
+      });
+      const recentLevel = sumWindow(monthSums, asOf - 11, asOf);
+      const priorLevel = sumWindow(monthSums, asOf - 23, asOf - 12);
+      const nextYm = asOf + 1;
+      const seasonalBase = monthSums.get(nextYm - 12) || 0;
+      const latestValue = monthSums.get(asOf) || 0;
+      const level = priorLevel > 0 ? recentLevel / priorLevel : 1;
+      const forecastValue = seasonalBase > 0 ? seasonalBase * level : latestValue;
+      const forecastGrowth = latestValue > 0 ? forecastValue / latestValue - 1 : null;
+      const trend = [];
+      const trendStart = Math.max(asOf - 35, filtered.reduce((min, row) => Math.min(min, row.ym), asOf));
+      for (let ym = trendStart; ym <= asOf; ym += 1) {
+        const value = monthSums.get(ym) || 0;
+        trend.push({ label: ymLabel(ym), aktual: value, forecast: ym === asOf ? value : null });
+      }
+      trend.push({ label: ymLabel(nextYm), aktual: null, forecast: Math.round(forecastValue) });
+      const years = [yearOf(asOf) - 2, yearOf(asOf) - 1, yearOf(asOf)].filter((year) => year >= 2019);
+      const stock = buildStock(filtered, asOf);
+      const stockNames = new Set(stock.map((item) => item.name));
+      const declines = buildDeclines(filtered, asOf).map((item) => ({ ...item, overlap: stockNames.has(item.name) }));
+      const mix = mixFor(filtered, now, slice);
+      const customersRank = rankMap(customerYtd, 6);
+      const brandsRank = rankMap(brandYtd, 5);
+      const risk = buildRisk(filtered, allCustomers, monthSums, asOf);
+      return {
+        ytd, ytdPrev, yoy: ytdPrev > 0 ? ytd / ytdPrev - 1 : null, qty, customers: ytdCustomers.size,
+        forecastLabel: periodLabel(nextYm), forecastValue, forecastGrowth, trend, customersRank, brandsRank,
+        brandYears: yearSeries(filtered, years, monthOf(asOf), (row) => namedBrand(row.brand) ? row.brand : "", 4),
+        customerYears: yearSeries(filtered, years, monthOf(asOf), (row) => row.customer ? shortCustomer(row.customer) : "", 5),
+        stock, declines: declines.slice(0, 8), statuses: rankMap(statusYtd, 6), mix,
+        riskLeader: risk.leader, riskShare: risk.share, dead: risk.dead, mom: risk.mom, heroNames: risk.heroNames, heroShare: risk.heroShare,
+        insights: buildInsights({ asOf, forecastValue, forecastGrowth, customersRank, brandsRank, stock, declines, mix })
+      };
+    }
+
+    function chartSvg(points, series, kind) {
+      const W = 760, H = 280, pad = { l: 42, r: 8, t: 10, b: 28 };
+      const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+      let max = 1;
+      points.forEach((point) => series.forEach((item) => { max = Math.max(max, Number(point[item.key]) || 0); }));
+      const yOf = (value) => pad.t + innerH - (value / max) * innerH;
+      let grid = "";
+      for (let i = 0; i <= 4; i += 1) {
+        const value = (max / 4) * i;
+        const y = yOf(value);
+        grid += '<line x1="' + pad.l + '" y1="' + y + '" x2="' + (W - pad.r) + '" y2="' + y + '" stroke="#e4dcd0"/>';
+        grid += '<text x="' + (pad.l - 6) + '" y="' + (y + 4) + '" text-anchor="end" fill="#6f675e" font-size="11">' + esc(formatAxis(value)) + "</text>";
+      }
+      const n = Math.max(points.length, 1);
+      let marks = "";
+      if (kind === "line") {
+        const step = innerW / Math.max(n - 1, 1);
+        series.forEach((item) => {
+          const d = points.map((point, index) => (index ? "L" : "M") + (pad.l + index * step).toFixed(1) + "," + yOf(point[item.key] || 0).toFixed(1)).join("");
+          marks += '<path d="' + d + '" fill="none" stroke="' + item.color + '" stroke-width="2.4" stroke-linejoin="round"/>';
+        });
+      } else if (kind === "trend") {
+        const step = innerW / Math.max(n - 1, 1);
+        [["aktual", "#0e6b52", ""], ["forecast", "#b85c38", "6 5"]].forEach(([key, color, dash]) => {
+          let d = "", drawing = false;
+          points.forEach((point, index) => {
+            const value = point[key];
+            if (value == null) { drawing = false; return; }
+            d += (drawing ? "L" : "M") + (pad.l + index * step).toFixed(1) + "," + yOf(value).toFixed(1);
+            drawing = true;
+          });
+          if (d) marks += '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + "/>";
+        });
+      } else {
+        const group = innerW / n;
+        const bw = Math.min(16, (group * 0.72) / series.length);
+        points.forEach((point, index) => {
+          const groupX = pad.l + index * group + (group - bw * series.length) / 2;
+          series.forEach((item, seriesIndex) => {
+            const value = point[item.key] || 0;
+            const y = yOf(value);
+            marks += '<rect x="' + (groupX + seriesIndex * bw) + '" y="' + y + '" width="' + (bw - 1.5) + '" height="' + Math.max(0, pad.t + innerH - y) + '" fill="' + item.color + '" rx="2"/>';
+          });
+        });
+      }
+      const stepX = kind === "bar" ? innerW / n : innerW / Math.max(n - 1, 1);
+      const every = n > 14 ? Math.ceil(n / 8) : 1;
+      let labels = "";
+      points.forEach((point, index) => {
+        if (index % every && index !== n - 1) return;
+        const x = kind === "bar" ? pad.l + index * stepX + stepX / 2 : pad.l + index * stepX;
+        labels += '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" fill="#6f675e" font-size="11">' + esc(point.label) + "</text>";
+      });
+      const legend = series.map((item) => '<span class="leg"><i style="background:' + item.color + '"></i>' + esc(item.name) + "</span>").join("");
+      return '<div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img">' + grid + marks + labels + '</svg><div class="legend">' + legend + "</div></div>";
+    }
+    function latestLine(points, series) {
+      const last = points[points.length - 1];
+      if (!last) return "";
+      return '<ul class="latest">' + series.map((item) => "<li><b>" + esc(item.name) + "</b> <span class=\"num\">" + esc(formatCompact(Number(last[item.key]) || 0)) + "</span> <span class=\"muted\">" + esc(last.label) + "</span></li>").join("") + "</ul>";
+    }
+    function mixBars(rows, tone) {
+      if (!rows.length) return '<p class="muted">Belum ada data pada irisan ini.</p>';
+      return '<div class="bars">' + rows.map((item) => '<div><div class="top"><b>' + esc(item.name) + '</b><span class="muted num">' + esc(formatCompact(item.value)) + " · " + Math.round(item.pct) + '%</span></div><div class="track ' + tone + '"><div style="width:' + Math.min(100, item.pct) + '%"></div></div></div>').join("") + "</div>";
+    }
+    function rankBars(rows) {
+      if (!rows.length) return '<p class="muted">Belum ada data.</p>';
+      const max = Math.max(...rows.map((item) => item.value), 1);
+      return rows.map((item) => '<div class="rank"><span>' + esc(item.name) + '</span><div class="track"><div style="width:' + (item.value / max) * 100 + '%"></div></div><b class="num">' + esc(formatCompact(item.value)) + "</b></div>").join("");
+    }
+    function itemList(rows, heads, empty) {
+      if (!rows.length) return '<p class="muted">' + esc(empty || "Belum ada data pada irisan ini.") + "</p>";
+      return '<ul class="items">' + rows.map((row) => '<li><p>' + esc(row.name) + '</p><p class="num muted"><span class="hide-sm">' + esc(heads[0]) + " </span>" + esc(row.a) + '</p><p class="num muted"><span class="hide-sm">' + esc(heads[1]) + " </span>" + esc(row.b) + '</p><p class="num ' + (row.warn ? "down" : "") + '"><span class="hide-sm">' + esc(heads[2]) + " </span>" + esc(row.c) + "</p></li>").join("") + "</ul>";
+    }
+    function panel(kicker, title, note, body, extra) {
+      return '<section class="panel"><div class="headrow"><div><p class="kicker">' + esc(kicker) + "</p><h2>" + esc(title) + "</h2>" + (note ? '<p class="sub">' + esc(note) + "</p>" : "") + "</div>" + (extra || "") + "</div>" + body + "</section>";
+    }
+    function stat(label, value, ratio, detail) {
+      return '<article class="card stat"><p class="label">' + esc(label) + '</p><p class="value display num">' + esc(value) + '</p><p>' + (ratio === undefined ? "" : delta(ratio) + " ") + (detail ? '<span class="muted">' + esc(detail) + "</span>" : "") + "</p></article>";
+    }
+
+    function renderRingkas(data) {
+      const asOf = data.asOf;
+      const points = buildComparison(data.rows, asOf, state.grain);
+      const board = scoreboard(data.rows, asOf);
+      const windowLabel = "Jan–" + periodLabel(asOf).split(" ")[0];
+      const year = yearOf(asOf);
+      let cg = 0, hw = 0, cgPrev = 0, hwPrev = 0;
+      KATEGORI.forEach((kategori) => SEGMEN.forEach((seg) => {
+        const cell = board[kategori][seg];
+        if (kategori === "CONSUMER GOOD") { cg += cell.now; cgPrev += cell.prev; }
+        else { hw += cell.now; hwPrev += cell.prev; }
+      }));
+      const total = cg + hw, totalPrev = cgPrev + hwPrev;
+      const kind = state.grain === "month" ? "line" : "bar";
+      const note = state.grain === "year"
+        ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara dengan tahun sebelumnya."
+        : "18 bulan terakhir sampai periode resmi. Sumbu dalam miliar rupiah.";
+      const scores = KATEGORI.map((kategori) => {
+        const cells = board[kategori];
+        const sum = SEGMEN.reduce((acc, seg) => acc + cells[seg].now, 0);
+        const rows = SEGMEN.map((seg) => {
+          const cell = cells[seg];
+          const ratio = cell.prev > 0 ? cell.now / cell.prev - 1 : null;
+          return '<button class="rowbtn" type="button" data-act="open:' + kategori + "|" + seg + '"><b>' + seg + '</b><span class="muted num">' + (sum ? Math.round((cell.now / sum) * 100) + "%" : "–") + '</span><span class="num">' + esc(formatCompact(cell.now)) + "</span>" + delta(ratio) + "</button>";
+        }).join("");
+        return '<article class="score"><h3 class="display"><span>' + (kategori === "CONSUMER GOOD" ? "Consumer Good" : "Hardware") + '</span><span class="num">' + esc(formatCompact(sum)) + "</span></h3>" + rows + "</article>";
+      }).join("");
+      const toggle = '<div class="toggle"><button type="button" data-act="grain:month" class="' + (state.grain === "month" ? "on" : "") + '">Bulanan</button><button type="button" data-act="grain:year" class="' + (state.grain === "year" ? "on" : "") + '">Tahunan</button></div>';
+      return '<div class="stack"><div class="grid4">'
+        + stat("Omset " + year, formatCompact(total), totalPrev ? total / totalPrev - 1 : null, windowLabel)
+        + stat("Consumer Good", formatCompact(cg), cgPrev ? cg / cgPrev - 1 : null, total ? Math.round((cg / total) * 100) + "% dari total" : "")
+        + stat("Hardware", formatCompact(hw), hwPrev ? hw / hwPrev - 1 : null, total ? Math.round((hw / total) * 100) + "% dari total" : "")
+        + stat("Selisih kategori", formatCompact(cg - hw), undefined, "Consumer Good di atas Hardware")
+        + "</div>"
+        + panel("Papan skor", "YTD setara per kanal", windowLabel + " " + year + " dibanding periode yang sama tahun lalu. Ketuk baris untuk membuka evaluasi.", '<div class="grid2">' + scores + "</div>")
+        + panel("Perbandingan 1", "Omset Consumer Good vs Hardware", note, chartSvg(points, CG_HW, kind) + latestLine(points, CG_HW), toggle)
+        + panel("Perbandingan 2", "Consumer Good: GT vs MT vs E-COM", "Omset consumer good dipecah menurut segmen distribusi.", chartSvg(points, CG_SEG, kind) + latestLine(points, CG_SEG))
+        + panel("Perbandingan 3", "Hardware: GT vs MT vs E-COM", "Kanal E-COM hardware memang kecil. Garisnya tetap ditampilkan supaya perbandingannya utuh.", chartSvg(points, HW_SEG, kind) + latestLine(points, HW_SEG))
+        + "</div>";
+    }
+
+    function renderEvaluasi(data) {
+      const report = evaluate(data.rows, data.asOf, state.slice);
+      const windowLabel = "Jan–" + periodLabel(data.asOf).split(" ")[0] + " " + yearOf(data.asOf);
+      const recent = "12 bln s.d. " + periodLabel(data.asOf);
+      const prior = "12 bln s.d. " + periodLabel(data.asOf - 12);
+      const kats = [{ id: "ALL", label: "Semua kategori" }, { id: "CONSUMER GOOD", label: "Consumer Good" }, { id: "HARDWARE", label: "Hardware" }];
+      const segs = [{ id: "ALL", label: "Semua segmen" }, { id: "GT", label: "GT" }, { id: "MT", label: "MT" }, { id: "E-COM", label: "E-COM" }];
+      const chips = (list, key, current) => '<div class="chips">' + list.map((item) => '<button type="button" class="chip' + (current === item.id ? " on" : "") + '" data-act="' + key + ":" + item.id + '">' + esc(item.label) + "</button>").join("") + "</div>";
+      const yearChart = (block) => {
+        const points = block.series.map((item) => {
+          const row = { label: item.name };
+          block.years.forEach((year, index) => { row["y" + year] = item.values[index] || 0; });
+          return row;
+        });
+        const series = block.years.map((year, index) => ({ key: "y" + year, name: String(year), color: YEAR_COLORS[index % YEAR_COLORS.length] }));
+        return chartSvg(points, series, "bar");
+      };
+      const momLow = report.mom.length ? Math.min(...report.mom.map((item) => item.pct)) : null;
+      const momHigh = report.mom.length ? Math.max(...report.mom.map((item) => item.pct)) : null;
+      const momMax = Math.max(...report.mom.map((item) => Math.abs(item.pct)), 0.01);
+      const mom = report.mom.length ? '<ul class="mom">' + report.mom.map((item) => '<li><div class="col"><i class="' + (item.pct < 0 ? "neg" : "pos") + '" style="height:' + Math.max(8, (Math.abs(item.pct) / momMax) * 100) + '%"></i></div><div class="muted">' + esc(item.label) + '</div><b>' + esc(formatPct(item.pct)) + "</b></li>").join("") + "</ul>" : '<p class="muted">Belum cukup data.</p>';
+      const lastActual = report.trend.length > 1 ? report.trend[report.trend.length - 2].aktual || 0 : 0;
+      return '<div class="stack"><section class="panel"><p class="kicker">Irisan evaluasi</p><h2>Pilih laporan yang dulu terpisah</h2><p class="sub">E-COM, GT, Hardware, dan MT sekarang satu data. Gabungkan kategori dan segmen sesuai yang ingin ditinjau.</p>'
+        + chips(kats, "kat", state.slice.kategori) + chips(segs, "seg", state.slice.seg) + "</section>"
+        + '<div class="grid4">'
+        + stat("Omset " + windowLabel, formatCompact(report.ytd), report.yoy, "vs periode sama")
+        + stat("Forecast " + report.forecastLabel, formatCompact(report.forecastValue), report.forecastGrowth, "musiman × level 12 bulan")
+        + stat("Pelanggan aktif", formatQty(report.customers), undefined, formatQty(report.qty) + " pcs terkirim")
+        + stat("Pemimpin", report.customersRank[0] ? report.customersRank[0].name : "–", undefined, report.brandsRank[0] ? "Merek: " + report.brandsRank[0].name : "Belum ada merek")
+        + "</div>"
+        + panel("Tren", "Penjualan dan prediksi bulan depan", "Aktual sampai " + periodLabel(data.asOf) + ". Forecast memakai omset bulan yang sama tahun lalu, dikali rasio 12 bulan terakhir terhadap 12 bulan sebelumnya.", chartSvg(report.trend, [{ key: "aktual", name: "Aktual", color: "#0e6b52" }, { key: "forecast", name: "Forecast", color: "#b85c38" }], "trend") + '<p class="muted">Bulan terakhir ' + esc(formatCompact(lastActual)) + ". Proyeksi " + esc(report.forecastLabel) + ': <b class="num" style="color:var(--ink)">' + esc(formatCompact(report.forecastValue)) + "</b> " + delta(report.forecastGrowth) + "</p>")
+        + '<div class="grid2">'
+        + panel("Kanal", "Pelanggan terbesar", "Omset " + windowLabel + ", enam teratas.", rankBars(report.customersRank))
+        + panel("Merek", "Merek terbesar", "Omset " + windowLabel + ".", rankBars(report.brandsRank))
+        + "</div>"
+        + (report.mix.length > 1 ? panel("Bauran", state.slice.seg === "ALL" ? "Komposisi segmen" : "Komposisi kategori", "Bagian omset pada " + windowLabel + ".", mixBars(report.mix, "")) : "")
+        + '<div class="grid2">'
+        + panel("3 tahun", "Merek", windowLabel.split(" ").slice(0, 1).join(" ") + " setiap tahun, bukan tahun penuh.", yearChart(report.brandYears))
+        + panel("3 tahun", "Pelanggan", "Periode yang sama, lima pelanggan terbesar.", yearChart(report.customerYears))
+        + "</div>"
+        + panel("Top 10", "Item penjualan tertinggi", "Diurutkan dari rata-rata omset bulanan " + recent + ". Buff stok 3 bulan = ((rata-rata 3 bulan terakhir + bulan puncak) / 2) × 3, dibagi harga rata-rata.", itemList(report.stock.map((item) => ({ name: item.name, a: formatCompact(item.avg), b: formatCompact(item.max), c: item.buff ? formatQty(item.buff) : "–" })), ["Rata-rata / bln", "Puncak", "Buff 3 bln"]))
+        + panel("Penurunan", "Item yang masih jual, tetapi turun", recent + " dibanding " + prior + ".", itemList(report.declines.map((item) => ({ name: item.overlap ? item.name + " · juga Top 10" : item.name, a: formatIdr(item.prior), b: formatIdr(item.recent), c: formatPct(item.pct), warn: true })), ["12 bln lalu", "12 bln ini", "Perubahan"], "Tidak ada item yang turun pada irisan ini."))
+        + '<div class="grid2">'
+        + panel("Status PO", "Komposisi cara jual", "Omset " + windowLabel + " menurut status di sheet gabungan.", mixBars(report.statuses, "navy"))
+        + panel("Risiko", "Ketergantungan kanal", "Dihitung dari seluruh histori pada irisan ini, bukan hanya tahun berjalan.", '<p class="display" style="font-size:2.4rem;margin:0">' + esc(String(Math.round(report.riskShare * 1000) / 10).replace(".", ",")) + '%</p><p class="muted">' + esc(report.riskLeader) + ' menguasai porsi ini. Kalau kanal ini goyah, sebagian besar omset ikut goyah.</p><div class="track copper" style="margin:0.8rem 0"><div style="width:' + Math.min(100, report.riskShare * 100) + '%"></div></div>' + (report.heroNames ? '<p class="muted">Tiga SKU terbesar (' + esc(report.heroNames) + ") menopang " + esc(formatPct(report.heroShare)) + " dari omset histori irisan ini.</p>" : ""))
+        + "</div>"
+        + panel("Volatilitas", "Naik-turun bulan ke bulan", momLow != null ? "12 bulan terakhir bergerak dari " + formatPct(momLow) + " sampai " + formatPct(momHigh) + "." : "Belum cukup bulan pembanding.", mom)
+        + panel("SKU melemah", "Turun 50% atau lebih sampai " + yearOf(data.asOf), "Dibanding tahun pertama item itu muncul sejak 2023, dipotong sampai bulan " + monthOf(data.asOf) + " supaya tahun berjalan adil.", itemList(report.dead.map((item) => ({ name: item.name, a: item.firstYear + " · " + formatCompact(item.first), b: formatCompact(item.latest), c: formatPct(item.drop), warn: true })), ["Awal", String(yearOf(data.asOf)), "Perubahan"], "Tidak ada SKU dengan penurunan sebesar itu."))
+        + '<div class="grid2">' + report.insights.map((item) => '<article class="card"><h3 class="display" style="font-size:1.35rem;margin:0">' + esc(item.title) + '</h3><p class="muted">' + esc(item.body) + "</p></article>").join("") + "</div></div>";
+    }
+
+    function render() {
+      const data = state.data;
+      let body = "";
+      if (state.error) body += '<section class="panel"><h2>Data belum masuk</h2><p class="muted">' + esc(state.error) + "</p></section>";
+      if (state.loading && !data) {
+        const width = state.progress == null ? 35 : Math.max(8, Math.round(state.progress * 100));
+        body += '<section class="panel"><h2>Memuat data KPI Surabaya</h2><p class="muted">Mengambil sheet gabungan Consumer Good dan Hardware.</p><div class="track"><div style="width:' + width + '%"></div></div></section>';
+      }
+      if (data && data.droppedYm) body += '<p class="note">' + esc(periodLabel(data.droppedYm)) + " belum masuk hitungan. Nilainya masih di bawah setengah bulan sebelumnya, jadi periode resmi ditahan di " + esc(periodLabel(data.asOf)) + ".</p>";
+      if (data) body += state.view === "ringkas" ? renderRingkas(data) : renderEvaluasi(data);
+      app.innerHTML = '<header class="top"><div><p class="kicker">kpi-sby</p><h1>KPI Surabaya</h1><p class="lead">Satu laporan untuk evaluasi E-COM, GT, Hardware, dan MT. Omset dihitung dari brutto sheet gabungan.</p></div><div class="tools">'
+        + (data && data.asOf ? '<p class="pill">s.d. ' + esc(periodLabel(data.asOf)) + "</p>" : "")
+        + '<button class="btn" type="button" data-act="reload">Muat ulang</button></div></header>'
+        + '<nav class="tabs" aria-label="Bagian laporan"><button class="tab' + (state.view === "ringkas" ? " on" : "") + '" type="button" data-act="view:ringkas">Ringkasan</button><button class="tab' + (state.view === "evaluasi" ? " on" : "") + '" type="button" data-act="view:evaluasi">Evaluasi</button></nav>'
+        + body
+        + '<footer>Sumber: Data KPI Surabaya. Menggabungkan evaluasi E-COM, GT, Hardware, dan MT dalam satu omset brutto.</footer>';
+    }
+
+    app.addEventListener("click", (event) => {
+      const el = event.target.closest("[data-act]");
+      if (!el) return;
+      const raw = el.dataset.act;
+      const cut = raw.indexOf(":");
+      const kind = raw.slice(0, cut);
+      const value = raw.slice(cut + 1);
+      if (kind === "view") state.view = value;
+      else if (kind === "grain") state.grain = value;
+      else if (kind === "kat") state.slice = { ...state.slice, kategori: value };
+      else if (kind === "seg") state.slice = { ...state.slice, seg: value };
+      else if (kind === "open") {
+        const parts = value.split("|");
+        state.slice = { kategori: parts[0], seg: parts[1] };
+        state.view = "evaluasi";
+      } else if (kind === "reload") { load(true); return; }
+      render();
+    });
+
+    let pending = null;
+    function load(force) {
+      if (force) pending = null;
+      state.loading = true;
+      state.error = "";
+      if (force) state.progress = 0;
+      render();
+      if (!pending) {
+        pending = fetchSheet().catch((error) => { pending = null; throw error; });
+      }
+      pending.then((dataset) => { state.data = dataset; state.error = ""; })
+        .catch(() => { state.error = "Data KPI Surabaya belum bisa dimuat. Periksa koneksi, lalu muat ulang."; })
+        .finally(() => { state.loading = false; render(); });
+    }
+    async function fetchSheet() {
+      const response = await fetch(SHEET_URL + "&_cb=" + Date.now(), { cache: "no-store" });
+      if (!response.ok || !response.body) throw new Error("sheet");
+      const total = Number(response.headers.get("content-length") || 0);
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        if (!step.value) continue;
+        chunks.push(step.value);
+        received += step.value.byteLength;
+        state.progress = total > 0 ? Math.min(1, received / total) : null;
+        if (!state.data) render();
+      }
+      const size = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      chunks.forEach((chunk) => { bytes.set(chunk, offset); offset += chunk.byteLength; });
+      const text = new TextDecoder().decode(bytes);
+      const rows = rowsFromCsv(parseCsv(text));
+      const gate = latestCompleteYm(rows, new Date());
+      return { rows, asOf: gate.asOf, droppedYm: gate.droppedYm };
+    }
+    render();
+    load(false);
+  </script>
+</body>
+</html>
