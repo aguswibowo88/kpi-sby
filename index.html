@@ -112,10 +112,36 @@
     .mom .col i { display: block; width: 1.1rem; border-radius: 0.3rem 0.3rem 0 0; }
     .pos { background: var(--forest); }
     .neg { background: var(--copper); }
-    .analisa h2 { font-family: Fraunces, Georgia, serif; font-size: 1.45rem; margin: 1.15rem 0 0.35rem; }
+    .analisa h2 { font-family: Fraunces, Georgia, serif; font-size: 1.45rem; margin: 0 0 0.45rem; }
     .analisa h3 { font-size: 1.05rem; margin: 0.85rem 0 0.25rem; }
     .analisa p, .analisa li { margin: 0.35rem 0; }
-    .analisa ul { margin: 0.2rem 0 0.7rem; padding-left: 1.2rem; }
+    .analisa .prose ul { margin: 0.2rem 0 0.7rem; padding-left: 1.2rem; }
+    .hero-grid { display: grid; gap: 1rem; align-items: center; }
+    @media (min-width: 860px) { .hero-grid { grid-template-columns: 1.15fr 0.85fr; } }
+    .scene { width: 100%; height: auto; display: block; }
+    .float { transform-box: fill-box; transform-origin: center; animation: float 4.8s ease-in-out infinite; }
+    .float.b { animation-delay: .6s; }
+    .float.c { animation-delay: 1.1s; }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 3.2s ease-in-out infinite; }
+    .donut { width: 9.5rem; height: 9.5rem; }
+    .arc { transform-origin: 80px 80px; animation: draw 1s ease both; }
+    .share { display: flex; gap: 1rem; align-items: center; }
+    .meter { margin: 0.55rem 0; }
+    .meter .top { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.9rem; }
+    .meter .top b { min-width: 0; overflow-wrap: anywhere; }
+    .grow { height: 100%; border-radius: 99px; transform-origin: left center; animation: grow .8s ease both; }
+    .analisa .rise { animation: rise .55s ease both; }
+    .analisa .actions ul { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+    @media (min-width: 800px) { .analisa .actions ul { grid-template-columns: 1fr 1fr; } }
+    .analisa .actions li { background: var(--sand); border-radius: 1rem; padding: 0.8rem 0.95rem; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes draw { from { stroke-dashoffset: 340; } }
+    @keyframes float { 50% { transform: translateY(-7px); } }
+    @keyframes pulse { 50% { transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) {
+      .analisa .rise, .grow, .arc, .float, .pulse { animation: none; }
+    }
     footer { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: 0.9rem; }
     .num { font-variant-numeric: tabular-nums; }
   </style>
@@ -781,8 +807,84 @@
       flush();
       return html;
     }
-    function renderAnalisa() {
-      return '<section class="panel analisa"><p class="kicker">Analisa AI</p><h2>Analisa bisnis</h2><p class="sub">Disusun dari omset brutto sheet gabungan untuk periode resmi s.d. November 2026. Desember 2026 belum dihitung.</p>' + renderMarkdown(ANALISA_MD) + "</section>";
+    function splitAnalisa(source) {
+      return String(source || "").split(/\n(?=## )/).filter((part) => part.trim()).map((part) => {
+        const lines = part.replace(/\r/g, "").split("\n");
+        return { title: lines[0].replace(/^##\s*/, ""), html: renderMarkdown(lines.slice(1).join("\n")) };
+      });
+    }
+    function sceneSvg() {
+      return '<svg class="scene" viewBox="0 0 640 220" role="img" aria-label="Ilustrasi aliran omset Consumer Good dan Hardware ke kanal GT, MT, dan E-COM">'
+        + '<rect width="640" height="220" rx="24" fill="#efe6d6"/>'
+        + '<g class="float"><rect x="36" y="48" width="78" height="96" rx="16" fill="#0e6b52"/><rect x="52" y="68" width="46" height="10" rx="5" fill="#f3efe6"/><rect x="52" y="88" width="46" height="10" rx="5" fill="#c9eadf"/><rect x="52" y="108" width="30" height="10" rx="5" fill="#f3efe6"/></g>'
+        + '<g class="float b"><rect x="128" y="72" width="70" height="78" rx="16" fill="#167a5e"/><circle cx="163" cy="104" r="16" fill="#f3efe6"/><rect x="148" y="128" width="30" height="8" rx="4" fill="#d7f3e8"/></g>'
+        + '<g class="float c"><rect x="470" y="46" width="86" height="92" rx="16" fill="#b85c38"/><circle cx="498" cy="82" r="10" fill="#f3efe6"/><circle cx="526" cy="96" r="10" fill="#f6d2c4"/><rect x="492" y="114" width="42" height="8" rx="4" fill="#f3efe6"/></g>'
+        + '<g class="float"><rect x="548" y="78" width="58" height="70" rx="14" fill="#8d4328"/><path d="M564 98h26M577 85v26" stroke="#f3efe6" stroke-width="6" stroke-linecap="round"/></g>'
+        + '<g class="pulse"><circle cx="250" cy="78" r="28" fill="#0e6b52"/><text x="250" y="83" text-anchor="middle" fill="#f3efe6" font-size="13" font-family="Manrope,sans-serif" font-weight="700">GT</text></g>'
+        + '<g class="pulse"><circle cx="328" cy="118" r="28" fill="#24344d"/><text x="328" y="123" text-anchor="middle" fill="#f3efe6" font-size="13" font-family="Manrope,sans-serif" font-weight="700">MT</text></g>'
+        + '<g class="pulse"><circle cx="406" cy="78" r="28" fill="#b85c38"/><text x="406" y="83" text-anchor="middle" fill="#f3efe6" font-size="12" font-family="Manrope,sans-serif" font-weight="700">E-COM</text></g>'
+        + '<path d="M198 110C220 110 224 78 250 78M198 130C230 150 280 146 300 118M560 120C520 140 470 110 434 90" fill="none" stroke="#1c1915" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>'
+        + '<text x="36" y="196" fill="#6f675e" font-size="13" font-family="Manrope,sans-serif">Consumer Good</text>'
+        + '<text x="470" y="196" fill="#6f675e" font-size="13" font-family="Manrope,sans-serif">Hardware</text>'
+        + '</svg>';
+    }
+    function donutSvg(cg, hw) {
+      const total = cg + hw || 1;
+      const circ = 2 * Math.PI * 54;
+      const cgLen = circ * (cg / total);
+      const hwLen = circ - cgLen;
+      const share = Math.round((cg / total) * 100);
+      return '<div class="share"><svg class="donut" viewBox="0 0 160 160" role="img" aria-label="Porsi Consumer Good dan Hardware">'
+        + '<circle cx="80" cy="80" r="54" fill="none" stroke="#efe6d6" stroke-width="16"/>'
+        + '<circle class="arc" cx="80" cy="80" r="54" fill="none" stroke="#0e6b52" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + cgLen.toFixed(1) + ' ' + hwLen.toFixed(1) + '" transform="rotate(-90 80 80)"/>'
+        + '<circle cx="80" cy="80" r="54" fill="none" stroke="#b85c38" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + hwLen.toFixed(1) + ' ' + cgLen.toFixed(1) + '" stroke-dashoffset="' + (-cgLen).toFixed(1) + '" transform="rotate(-90 80 80)"/>'
+        + '<text x="80" y="76" text-anchor="middle" fill="#1c1915" font-size="22" font-family="Fraunces,Georgia,serif">' + share + '%</text>'
+        + '<text x="80" y="96" text-anchor="middle" fill="#6f675e" font-size="11" font-family="Manrope,sans-serif">CG</text></svg>'
+        + '<div><p><b style="color:#0e6b52">Consumer Good</b> ' + esc(formatCompact(cg)) + '</p><p><b style="color:#b85c38">Hardware</b> ' + esc(formatCompact(hw)) + '</p><p class="muted">Porsi dari omset tahun berjalan.</p></div></div>';
+    }
+    function meterRow(name, value, max, ratio, color, label) {
+      const width = Math.max(3, max ? (value / max) * 100 : 0);
+      const right = label != null ? esc(label) : esc(formatCompact(value)) + " " + delta(ratio);
+      return '<div class="meter"><div class="top"><b>' + esc(name) + '</b><span class="num">' + right + '</span></div><div class="track"><div class="grow" style="width:' + width.toFixed(1) + '%;background:' + color + '"></div></div></div>';
+    }
+    function renderAnalisa(data) {
+      const board = scoreboard(data.rows, data.asOf);
+      const points = buildComparison(data.rows, data.asOf, "month");
+      const report = evaluate(data.rows, data.asOf, { kategori: "ALL", seg: "ALL" });
+      let cg = 0, hw = 0, cgPrev = 0, hwPrev = 0;
+      const channels = [];
+      KATEGORI.forEach((kategori) => SEGMEN.forEach((seg) => {
+        const cell = board[kategori][seg];
+        const name = (kategori === "CONSUMER GOOD" ? "CG" : "HW") + " · " + seg;
+        const color = seg === "GT" ? "#0e6b52" : seg === "MT" ? "#24344d" : "#b85c38";
+        channels.push({ name, value: cell.now, ratio: cell.prev ? cell.now / cell.prev - 1 : null, color });
+        if (kategori === "CONSUMER GOOD") { cg += cell.now; cgPrev += cell.prev; }
+        else { hw += cell.now; hwPrev += cell.prev; }
+      }));
+      const maxChannel = Math.max(...channels.map((item) => item.value), 1);
+      const sections = splitAnalisa(ANALISA_MD);
+      const visuals = [
+        donutSvg(cg, hw),
+        chartSvg(points, CG_HW, "line"),
+        channels.map((item) => meterRow(item.name, item.value, maxChannel, item.ratio, item.color)).join(""),
+        '<div class="grid2"><div>' + rankBars(report.customersRank) + "</div><div>" + rankBars(report.brandsRank) + "</div></div>",
+        report.declines.slice(0, 6).map((item) => meterRow(item.name, Math.abs(item.pct), 1, item.pct, "#b85c38", formatPct(item.pct))).join(""),
+        ""
+      ];
+      const blocks = sections.map((section, index) => {
+        const action = /rekomendasi/i.test(section.title) ? " actions" : "";
+        return '<section class="panel rise" style="animation-delay:' + (index * 0.06) + 's"><h2>' + esc(section.title) + "</h2>" + (visuals[index] || "") + '<div class="prose' + action + '">' + section.html + "</div></section>";
+      }).join("");
+      const total = cg + hw;
+      return '<div class="stack analisa"><section class="panel hero-grid rise"><div>' + sceneSvg() + '</div><div>'
+        + '<p class="kicker">Analisa AI</p><h2 class="display" style="font-size:2rem;margin:0.2rem 0">Membaca omset Surabaya</h2>'
+        + '<p class="muted">Gambar dan grafik mengikuti data s.d. ' + esc(periodLabel(data.asOf)) + ". Narasi membahas periode resmi yang sama. Desember yang belum lengkap tidak dihitung.</p>"
+        + '<div class="grid2" style="margin-top:0.8rem">'
+        + '<article class="card stat"><p class="label">Omset YTD</p><p class="value display num">' + esc(formatCompact(total)) + "</p><p>" + delta(cgPrev + hwPrev ? total / (cgPrev + hwPrev) - 1 : null) + "</p></article>"
+        + '<article class="card stat"><p class="label">Consumer Good</p><p class="value display num">' + esc(formatCompact(cg)) + "</p><p>" + delta(cgPrev ? cg / cgPrev - 1 : null) + "</p></article>"
+        + '<article class="card stat"><p class="label">Hardware</p><p class="value display num">' + esc(formatCompact(hw)) + "</p><p>" + delta(hwPrev ? hw / hwPrev - 1 : null) + "</p></article>"
+        + '<article class="card stat"><p class="label">Pelanggan aktif</p><p class="value display num">' + esc(formatQty(report.customers)) + "</p><p class=\"muted\">" + esc(report.customersRank[0] ? report.customersRank[0].name : "–") + "</p></article>"
+        + "</div></div></section>" + blocks + "</div>";
     }
 
     function render() {
@@ -794,7 +896,7 @@
         body += '<section class="panel"><h2>Memuat data KPI Surabaya</h2><p class="muted">Mengambil sheet gabungan Consumer Good dan Hardware.</p><div class="track"><div style="width:' + width + '%"></div></div></section>';
       }
       if (data && data.droppedYm) body += '<p class="note">' + esc(periodLabel(data.droppedYm)) + " belum masuk hitungan. Nilainya masih di bawah setengah bulan sebelumnya, jadi periode resmi ditahan di " + esc(periodLabel(data.asOf)) + ".</p>";
-      if (data) body += state.view === "ringkas" ? renderRingkas(data) : state.view === "evaluasi" ? renderEvaluasi(data) : renderAnalisa();
+      if (data) body += state.view === "ringkas" ? renderRingkas(data) : state.view === "evaluasi" ? renderEvaluasi(data) : renderAnalisa(data);
       app.innerHTML = '<header class="top"><div><p class="kicker">kpi-sby</p><h1>KPI Surabaya</h1><p class="lead">Satu laporan untuk evaluasi E-COM, GT, Hardware, dan MT. Omset dihitung dari brutto sheet gabungan.</p></div><div class="tools">'
         + (data && data.asOf ? '<p class="pill">s.d. ' + esc(periodLabel(data.asOf)) + "</p>" : "")
         + '<button class="btn" type="button" data-act="reload">Muat ulang</button></div></header>'
