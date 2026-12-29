@@ -773,7 +773,7 @@
       points.forEach((point, index) => {
         if (index % every && index !== n - 1) return;
         const x = kind === "bar" ? pad.l + index * stepX + stepX / 2 : pad.l + index * stepX;
-        labels += '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" fill="#6f675e" font-size="11">' + esc(point.label) + "</text>";
+        labels += '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" fill="' + (aboveOn ? "#161616" : "#6f675e") + '" font-size="' + (aboveOn ? 13 : 11) + '"' + (aboveOn ? ' font-weight="600"' : "") + ">" + esc(point.label) + "</text>";
       });
       const legend = (kind === "trend"
         ? [{ name: "Aktual", color: "#0e6b52" }, { name: "Forecast", color: "#b85c38" }]
