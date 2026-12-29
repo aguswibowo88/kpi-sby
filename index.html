@@ -813,7 +813,7 @@
         + panel("Perbandingan 1", "Omset Consumer Good vs Hardware", note, chartSvg(points, CG_HW, kind, kind === "bar") + latestLine(points, CG_HW), toggle)
         + panel("Perbandingan 2", "Consumer Good: GT vs MT vs E-COM", "Omset consumer good dipecah menurut segmen distribusi.", chartSvg(points, CG_SEG, kind, kind === "bar") + latestLine(points, CG_SEG))
         + panel("Perbandingan 3", "Hardware: GT vs MT vs E-COM", "Kanal E-COM hardware memang kecil. Garisnya tetap ditampilkan supaya perbandingannya utuh.", chartSvg(points, HW_SEG, kind, kind === "bar") + latestLine(points, HW_SEG))
-        + panel("Perbandingan 4", "Jumlah toko yang transaksi", storeNote, chartSvg(storePoints, STORE, state.grain === "month" ? "line" : "area", state.grain !== "month", true) + latestLine(storePoints, STORE, true))
+        + panel("Perbandingan 4", "Jumlah toko yang transaksi", storeNote, chartSvg(storePoints, STORE, "area", true, true) + latestLine(storePoints, STORE, true))
         + "</div>";
     }
 
