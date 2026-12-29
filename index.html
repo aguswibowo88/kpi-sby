@@ -36,7 +36,10 @@
     .pill, .btn, .chip, .tab { min-height: 2.75rem; border-radius: 999px; border: 0; }
     .pill { display: inline-flex; align-items: center; background: var(--sand); padding: 0 0.9rem; font-size: 0.9rem; font-weight: 700; }
     .btn { background: var(--card); border: 1px solid var(--line); padding: 0 1rem; font-weight: 700; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0; }
+    .tabrow { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .credit { margin: 0 0 0 auto; font-family: Fraunces, Georgia, serif; font-size: 1.05rem; font-weight: 500; letter-spacing: 0.045em; color: #8a7049; }
+    .credit span { font-style: italic; font-weight: 560; letter-spacing: 0.01em; color: #24344d; }
     .tab { padding: 0 1.15rem; font-weight: 700; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
     .tab.on, .chip.on { background: var(--forest); color: var(--paper); box-shadow: none; }
     .note { background: var(--sand); border: 1px solid var(--line); border-radius: 1rem; padding: 0.8rem 1rem; font-size: 0.92rem; margin-bottom: 1rem; }
@@ -1035,7 +1038,7 @@
       app.innerHTML = '<header class="top"><div><p class="kicker">kpi-sby</p><h1>KPI Surabaya</h1><p class="lead">Satu laporan untuk evaluasi E-COM, GT, Hardware, dan MT. Omset dihitung dari brutto sheet gabungan.</p></div><div class="tools">'
         + (data && data.asOf ? '<p class="pill">s.d. ' + esc(periodLabel(data.asOf)) + "</p>" : "")
         + '<button class="btn" type="button" data-act="reload">Muat ulang</button></div></header>'
-        + '<nav class="tabs" aria-label="Bagian laporan"><button class="tab' + (state.view === "ringkas" ? " on" : "") + '" type="button" data-act="view:ringkas">Ringkasan</button><button class="tab' + (state.view === "evaluasi" ? " on" : "") + '" type="button" data-act="view:evaluasi">Evaluasi</button><button class="tab' + (state.view === "analisa" ? " on" : "") + '" type="button" data-act="view:analisa">Analisa</button></nav>'
+        + '<div class="tabrow"><nav class="tabs" aria-label="Bagian laporan"><button class="tab' + (state.view === "ringkas" ? " on" : "") + '" type="button" data-act="view:ringkas">Ringkasan</button><button class="tab' + (state.view === "evaluasi" ? " on" : "") + '" type="button" data-act="view:evaluasi">Evaluasi</button><button class="tab' + (state.view === "analisa" ? " on" : "") + '" type="button" data-act="view:analisa">Analisa</button></nav><p class="credit">Created by : <span>Agus Wibowo</span></p></div>'
         + body
         + '<footer>Sumber: Data KPI Surabaya. Menggabungkan evaluasi E-COM, GT, Hardware, dan MT dalam satu omset brutto.</footer>';
     }
