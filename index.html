@@ -606,8 +606,8 @@
     function chartSvg(points, series, kind, withGrowth, asCount, above) {
       const growthOn = Boolean(withGrowth) && (kind === "bar" || kind === "area");
       const aboveOn = Boolean(above) && kind === "bar";
-      const W = 760, H = aboveOn ? 268 + series.length * 14 : 280;
-      const pad = { l: asCount ? 48 : 42, r: 16, t: aboveOn ? 6 + series.length * 14 : 12, b: 28 };
+      const W = 760, H = aboveOn ? 296 : 280;
+      const pad = { l: asCount ? 48 : 42, r: 16, t: aboveOn ? 28 : 12, b: 28 };
       const formatValue = asCount ? formatQty : formatCompact;
       const formatTick = asCount ? formatQty : formatAxis;
       const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
@@ -739,7 +739,7 @@
         }
       } else {
         const group = innerW / n;
-        const bw = Math.min(22, (group * 0.72) / series.length);
+        const bw = Math.min(aboveOn ? 42 : 22, (group * (aboveOn ? 0.86 : 0.72)) / series.length);
         points.forEach((point, index) => {
           const slot = pad.l + index * group;
           const groupX = slot + (group - bw * series.length) / 2;
@@ -752,8 +752,11 @@
             if (aboveOn) {
               const previous = seriesIndex === 0 ? null : Number(point[series[seriesIndex - 1].key]) || 0;
               const ratio = growthOf(value, previous);
-              const color = ratio == null ? "#6f675e" : ratio < 0 ? "#b85c38" : "#0e6b52";
-              marks += '<text x="' + (slot + group / 2) + '" y="' + (12 + seriesIndex * 13) + '" text-anchor="middle" fill="' + color + '" font-size="11" font-weight="700">' + esc(formatPct(ratio)) + "</text>";
+              if (ratio != null) {
+                const color = ratio < 0 ? "#b85c38" : "#0e6b52";
+                const cx = groupX + seriesIndex * bw + (bw - 1.5) / 2;
+                marks += '<text x="' + cx.toFixed(1) + '" y="' + Math.max(12, y - 7).toFixed(1) + '" text-anchor="middle" fill="' + color + '" font-size="11" font-weight="700">' + esc(formatPct(ratio)) + "</text>";
+              }
             }
             if (growthOn) {
               const ratio = growthOf(value, index === 0 ? null : Number(points[index - 1][item.key]) || 0);
