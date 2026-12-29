@@ -150,7 +150,7 @@
     .sale-ghost { position: absolute; inset: 0; background: #e7d9cc; }
     .sale-bar { position: absolute; top: 0; bottom: 0; left: 0; width: var(--w); border-radius: 99px; transform-origin: left center; animation: grow 0.75s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
     .sale-bar.now { background: var(--forest); }
-    .sale-bar.down { background: var(--copper); }
+    .sale-bar.slow { animation-duration: 1.7s; }
     .sale-meta { display: flex; justify-content: space-between; gap: 0.6rem; margin-top: 0.28rem; color: var(--muted); font-size: 0.78rem; }
     @media (prefers-reduced-motion: reduce) {
       .analisa .rise, .grow, .arc, .float, .pulse, .sale-bar { animation: none; }
@@ -805,9 +805,10 @@
       const max = Math.max(...rows.map((item) => item.value), 1);
       return rows.map((item) => '<div class="rank"><span>' + esc(item.name) + '</span><div class="track"><div style="width:' + (item.value / max) * 100 + '%"></div></div><b class="num">' + esc(formatCompact(item.value)) + "</b></div>").join("");
     }
-    function saleChart(rows, empty) {
+    function saleChart(rows, empty, slow) {
       if (!rows.length) return '<p class="muted">' + esc(empty || "Belum ada data pada irisan ini.") + "</p>";
-      return '<div class="salechart">' + rows.map((row, index) => '<div class="sale"><div class="sale-top"><b>' + esc(row.name) + '</b><span class="num' + (row.down ? " down" : "") + '">' + esc(row.value) + "</span></div><div class=\"sale-track\">" + (row.ghost ? '<i class="sale-ghost"></i>' : "") + '<i class="sale-bar ' + (row.down ? "down" : "now") + '" style="--w:' + row.width + "%;--d:" + (index * 70) + 'ms"></i></div>' + (row.meta ? '<div class="sale-meta">' + row.meta.map((part) => "<span>" + esc(part) + "</span>").join("") + "</div>" : "") + "</div>").join("") + "</div>";
+      const step = slow ? 160 : 70;
+      return '<div class="salechart">' + rows.map((row, index) => '<div class="sale"><div class="sale-top"><b>' + esc(row.name) + '</b><span class="num' + (row.down ? " down" : "") + '">' + esc(row.value) + "</span></div><div class=\"sale-track\">" + (row.ghost ? '<i class="sale-ghost"></i>' : "") + '<i class="sale-bar ' + (row.down ? "down" : "now") + (slow ? " slow" : "") + '" style="--w:' + row.width + "%;--d:" + (index * step) + 'ms"></i></div>' + (row.meta ? '<div class="sale-meta">' + row.meta.map((part) => "<span>" + esc(part) + "</span>").join("") + "</div>" : "") + "</div>").join("") + "</div>";
     }
     function itemList(rows, heads, empty) {
       if (!rows.length) return '<p class="muted">' + esc(empty || "Belum ada data pada irisan ini.") + "</p>";
@@ -913,7 +914,7 @@
         + panel("Risiko", "Ketergantungan kanal", "Dihitung dari seluruh histori pada irisan ini, bukan hanya tahun berjalan.", '<p class="display" style="font-size:2.4rem;margin:0">' + esc(String(Math.round(report.riskShare * 1000) / 10).replace(".", ",")) + '%</p><p class="muted">' + esc(report.riskLeader) + ' menguasai porsi ini. Kalau kanal ini goyah, sebagian besar omset ikut goyah.</p><div class="track copper" style="margin:0.8rem 0"><div style="width:' + Math.min(100, report.riskShare * 100) + '%"></div></div>' + (report.heroNames ? '<p class="muted">Tiga SKU terbesar (' + esc(report.heroNames) + ") menopang " + esc(formatPct(report.heroShare)) + " dari omset histori irisan ini.</p>" : ""))
         + "</div>"
         + panel("Volatilitas", "Naik-turun bulan ke bulan", momLow != null ? "12 bulan terakhir bergerak dari " + formatPct(momLow) + " sampai " + formatPct(momHigh) + "." : "Belum cukup bulan pembanding.", mom)
-        + panel("SKU melemah", "Turun 50% atau lebih sampai " + yearOf(data.asOf), "Dibanding tahun pertama item itu muncul sejak 2023, dipotong sampai bulan " + monthOf(data.asOf) + " supaya tahun berjalan adil.", itemList(report.dead.map((item) => ({ name: item.name, a: item.firstYear + " · " + formatCompact(item.first), b: formatCompact(item.latest), c: formatPct(item.drop), warn: true })), ["Awal", String(yearOf(data.asOf)), "Perubahan"], "Tidak ada SKU dengan penurunan sebesar itu."))
+        + panel("SKU melemah", "Turun 50% atau lebih sampai " + yearOf(data.asOf), "Dibanding tahun pertama item itu muncul sejak 2023, dipotong sampai bulan " + monthOf(data.asOf) + " supaya tahun berjalan adil.", saleChart(report.dead.map((item) => ({ name: item.name, value: formatPct(item.drop), down: true, ghost: true, width: Math.max(4, item.first > 0 ? Math.min(100, (item.latest / item.first) * 100) : 4), meta: [item.firstYear + " " + formatCompact(item.first), yearOf(data.asOf) + " " + formatCompact(item.latest)] })), "Tidak ada SKU dengan penurunan sebesar itu.", true))
         + '<div class="grid2">' + report.insights.map((item) => '<article class="card"><h3 class="display" style="font-size:1.35rem;margin:0">' + esc(item.title) + '</h3><p class="muted">' + esc(item.body) + "</p></article>").join("") + "</div></div>";
     }
 
