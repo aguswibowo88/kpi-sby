@@ -614,12 +614,6 @@
         }
         return d;
       }
-      function dot(x, y, color, name, label, value, ratio) {
-        const sign = ratio == null ? "flat" : ratio < 0 ? "down" : "up";
-        return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.6" fill="' + color + '" stroke="#fffdf8" stroke-width="1.6"/>'
-          + '<circle class="hit" data-hit="1" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="12" fill="transparent"'
-          + ' data-name="' + esc(name) + '" data-label="' + esc(label) + '" data-omset="' + esc(formatCompact(value)) + '" data-growth="' + esc(formatPct(ratio)) + '" data-sign="' + sign + '"/>';
-      }
       if (kind === "line" || kind === "trend") {
         const step = innerW / Math.max(n - 1, 1);
         const drawSeries = kind === "trend"
@@ -627,25 +621,34 @@
           : series.map((item) => ({ key: item.key, name: item.name, color: item.color, dash: "" }));
         drawSeries.forEach((item) => {
           let coords = [];
-          let dots = "";
           const flush = () => {
             const d = smoothPath(coords);
             if (d) marks += '<path d="' + d + '" fill="none" stroke="' + item.color + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"' + (item.dash ? ' stroke-dasharray="' + item.dash + '"' : "") + "/>";
-            marks += dots;
             coords = [];
-            dots = "";
           };
           points.forEach((point, index) => {
             const value = point[item.key];
             if (value == null) { flush(); return; }
-            const x = pad.l + index * step;
-            const y = yOf(value);
-            coords.push({ x, y });
-            if (!(kind === "trend" && item.key === "forecast" && point.aktual != null)) {
-              dots += dot(x, y, item.color, item.name, point.label, value, growthOf(value, priorOf(index, item.key)));
-            }
+            coords.push({ x: pad.l + index * step, y: yOf(value) });
           });
           flush();
+        });
+        points.forEach((point, index) => {
+          const x = pad.l + index * step;
+          const rows = [];
+          drawSeries.forEach((item) => {
+            const value = point[item.key];
+            if (value == null || (kind === "trend" && item.key === "forecast" && point.aktual != null)) return;
+            const ratio = growthOf(value, priorOf(index, item.key));
+            const sign = ratio == null ? "flat" : ratio < 0 ? "down" : "up";
+            rows.push({ name: item.name, color: item.color, omset: formatCompact(value), growth: formatPct(ratio), sign: sign });
+            marks += '<circle class="hover-dot" data-col="' + index + '" cx="' + x.toFixed(1) + '" cy="' + yOf(value).toFixed(1) + '" r="3.2" fill="' + item.color + '" stroke="#fffdf8" stroke-width="1.6" opacity="0" pointer-events="none"/>';
+          });
+          if (!rows.length) return;
+          const slot = Math.max(pad.l, x - step / 2);
+          const edge = Math.min(W - pad.r, x + step / 2);
+          marks += '<line class="hover-rule" data-col="' + index + '" x1="' + x.toFixed(1) + '" y1="' + pad.t + '" x2="' + x.toFixed(1) + '" y2="' + (pad.t + innerH) + '" stroke="#cfc9be" stroke-width="1" opacity="0" pointer-events="none"/>';
+          marks += '<rect class="hit" data-hit="1" data-col="' + index + '" data-year="' + esc(point.label) + '" data-rows="' + esc(JSON.stringify(rows)) + '" x="' + slot.toFixed(1) + '" y="' + pad.t + '" width="' + Math.max(1, edge - slot).toFixed(1) + '" height="' + innerH + '" fill="transparent"/>';
         });
       } else {
         const group = innerW / n;
@@ -942,7 +945,10 @@
       if (column) {
         const rows = JSON.parse(hit.getAttribute("data-rows") || "[]");
         const svg = hit.ownerSVGElement;
-        if (svg) svg.querySelectorAll("[data-colbg]").forEach((band) => band.setAttribute("opacity", band.getAttribute("data-colbg") === hit.getAttribute("data-col") ? "1" : "0"));
+        if (svg) {
+          svg.querySelectorAll("[data-colbg]").forEach((band) => band.setAttribute("opacity", band.getAttribute("data-colbg") === hit.getAttribute("data-col") ? "1" : "0"));
+          svg.querySelectorAll(".hover-rule, .hover-dot").forEach((mark) => mark.setAttribute("opacity", mark.getAttribute("data-col") === hit.getAttribute("data-col") ? "1" : "0"));
+        }
         tip.classList.add("sheet");
         tip.innerHTML = "<b>" + esc(hit.getAttribute("data-year") || "") + "</b>" + rows.map((row) => '<div class="line"><span style="color:' + esc(row.color) + '">' + esc(row.name) + '</span><span class="num">' + esc(row.omset) + '</span><span class="' + (row.sign === "down" ? "gdown" : row.sign === "up" ? "gup" : "") + '">' + esc(row.growth) + "</span></div>").join("");
       } else {
@@ -967,7 +973,10 @@
       const tip = hit.closest(".chart") ? hit.closest(".chart").querySelector(".tip") : null;
       if (tip) { tip.classList.remove("on"); tip.classList.remove("sheet"); }
       const svg = hit.ownerSVGElement;
-      if (svg) svg.querySelectorAll("[data-colbg]").forEach((band) => band.setAttribute("opacity", "0"));
+      if (svg) {
+        svg.querySelectorAll("[data-colbg]").forEach((band) => band.setAttribute("opacity", "0"));
+        svg.querySelectorAll(".hover-rule, .hover-dot").forEach((mark) => mark.setAttribute("opacity", "0"));
+      }
     });
 
     let pending = null;
