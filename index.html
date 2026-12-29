@@ -162,7 +162,8 @@
     const CG_HW = [{ key: "cg", name: "Consumer Good", color: "#0e6b52" }, { key: "hw", name: "Hardware", color: "#b85c38" }];
     const CG_SEG = [{ key: "cgGt", name: "GT", color: "#0e6b52" }, { key: "cgMt", name: "MT", color: "#24344d" }, { key: "cgEc", name: "E-COM", color: "#b85c38" }];
     const HW_SEG = [{ key: "hwGt", name: "GT", color: "#0e6b52" }, { key: "hwMt", name: "MT", color: "#24344d" }, { key: "hwEc", name: "E-COM", color: "#b85c38" }];
-    const STORE = [{ key: "toko", name: "Toko", color: "#24344d" }];
+    const STORE = [{ key: "toko", name: "Toko aktif", color: "#24344d" }];
+    const STORE_YEAR = [{ key: "toko", name: "Toko aktif", color: "#24344d" }, { key: "nonaktif", name: "Toko tidak aktif", color: "#b85c38" }];
     const YEAR_COLORS = ["#24344d", "#0e6b52", "#b85c38"];
 
     const state = { view: "ringkas", grain: "month", slice: { kategori: "ALL", seg: "ALL" }, data: null, error: "", loading: true, progress: null };
@@ -378,7 +379,7 @@
         for (let ym = asOf - 17; ym <= asOf; ym += 1) points.push({ label: ymLabel(ym), toko: 0 });
       } else {
         const firstYear = rows.reduce((min, row) => Math.min(min, row.year), yearOf(asOf));
-        for (let year = firstYear; year <= yearOf(asOf); year += 1) points.push({ label: String(year), toko: 0 });
+        for (let year = firstYear; year <= yearOf(asOf); year += 1) points.push({ label: String(year), toko: 0, nonaktif: 0 });
       }
       const sets = points.map(() => new Set());
       const index = new Map(points.map((point, i) => [grain === "month" ? asOf - 17 + i : Number(point.label), i]));
@@ -391,6 +392,31 @@
         sets[index.get(key)].add(row.customer.toUpperCase());
       });
       points.forEach((point, i) => { point.toko = sets[i].size; });
+      if (grain === "year") {
+        const history = new Map();
+        rows.forEach((row) => {
+          if (row.ym > asOf || row.amount <= 0 || !row.customer) return;
+          const name = row.customer.toUpperCase();
+          let seen = history.get(name);
+          if (!seen) history.set(name, seen = new Set());
+          seen.add(row.ym);
+        });
+        const timelines = [...history.values()].map((seen) => [...seen].sort((a, b) => a - b));
+        points.forEach((point) => {
+          const reference = Number(point.label) * 12 + month;
+          const cutoff = reference - 12;
+          let inactive = 0;
+          timelines.forEach((list) => {
+            let lastYm = 0;
+            for (let i = 0; i < list.length; i += 1) {
+              if (list[i] > reference) break;
+              lastYm = list[i];
+            }
+            if (lastYm && lastYm < cutoff) inactive += 1;
+          });
+          point.nonaktif = inactive;
+        });
+      }
       return points;
     }
     function scoreboard(rows, asOf) {
@@ -787,7 +813,7 @@
       const kind = state.grain === "month" ? "line" : "bar";
       const storePoints = buildStoreComparison(data.rows, asOf, state.grain);
       const storeNote = state.grain === "year"
-        ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara. Satu nama pelanggan unik yang punya penjualan dihitung satu toko."
+        ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara. Toko tidak aktif pernah transaksi, tetapi transaksi terakhirnya sudah lebih dari 1 tahun."
         : "18 bulan terakhir. Satu nama pelanggan unik yang punya penjualan pada bulan itu dihitung satu toko.";
       const note = state.grain === "year"
         ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara dengan tahun sebelumnya."
@@ -813,7 +839,7 @@
         + panel("Perbandingan 1", "Omset Consumer Good vs Hardware", note, chartSvg(points, CG_HW, kind, kind === "bar") + latestLine(points, CG_HW), toggle)
         + panel("Perbandingan 2", "Consumer Good: GT vs MT vs E-COM", "Omset consumer good dipecah menurut segmen distribusi.", chartSvg(points, CG_SEG, kind, kind === "bar") + latestLine(points, CG_SEG))
         + panel("Perbandingan 3", "Hardware: GT vs MT vs E-COM", "Kanal E-COM hardware memang kecil. Garisnya tetap ditampilkan supaya perbandingannya utuh.", chartSvg(points, HW_SEG, kind, kind === "bar") + latestLine(points, HW_SEG))
-        + panel("Perbandingan 4", "Jumlah toko yang transaksi", storeNote, chartSvg(storePoints, STORE, "area", true, true) + latestLine(storePoints, STORE, true))
+        + panel("Perbandingan 4", "Jumlah toko yang transaksi", storeNote, chartSvg(storePoints, state.grain === "year" ? STORE_YEAR : STORE, "area", true, true) + latestLine(storePoints, state.grain === "year" ? STORE_YEAR : STORE, true))
         + "</div>";
     }
 
