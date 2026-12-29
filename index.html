@@ -81,6 +81,10 @@
       pointer-events: none;
     }
     .tip.on { display: block; }
+    .tip.sheet { background: #fffdf8; color: var(--ink); border: 1px solid #e4dcd0; box-shadow: 0 10px 28px rgba(28, 25, 21, 0.14); min-width: 15rem; }
+    .tip.sheet .line { display: grid; grid-template-columns: 1fr auto auto; gap: 0.45rem 0.7rem; align-items: baseline; margin-top: 0.18rem; }
+    .tip.sheet .gup { color: #0e6b52; font-weight: 700; }
+    .tip.sheet .gdown { color: #b85c38; font-weight: 700; }
     .tip b { display: block; }
     .tip .gup { color: #9ddec4; font-weight: 700; }
     .tip .gdown { color: #f3b39a; font-weight: 700; }
@@ -647,7 +651,10 @@
         const group = innerW / n;
         const bw = Math.min(22, (group * 0.72) / series.length);
         points.forEach((point, index) => {
-          const groupX = pad.l + index * group + (group - bw * series.length) / 2;
+          const slot = pad.l + index * group;
+          const groupX = slot + (group - bw * series.length) / 2;
+          if (growthOn) marks += '<rect data-colbg="' + index + '" x="' + (slot + 1).toFixed(1) + '" y="4" width="' + Math.max(0, group - 2).toFixed(1) + '" height="' + (pad.t + innerH - 4).toFixed(1) + '" fill="#d5d3ce" opacity="0" pointer-events="none" rx="6"/>';
+          const rows = [];
           series.forEach((item, seriesIndex) => {
             const value = point[item.key] || 0;
             const y = yOf(value);
@@ -655,9 +662,12 @@
             if (growthOn) {
               const ratio = growthOf(value, index === 0 ? null : Number(points[index - 1][item.key]) || 0);
               const color = ratio == null ? "#6f675e" : ratio < 0 ? "#b85c38" : "#0e6b52";
-              marks += '<text x="' + (pad.l + index * group + group / 2) + '" y="' + (12 + seriesIndex * 13) + '" text-anchor="middle" fill="' + color + '" font-size="11" font-weight="700">' + esc(formatPct(ratio)) + "</text>";
+              const sign = ratio == null ? "flat" : ratio < 0 ? "down" : "up";
+              rows.push({ name: item.name, color: item.color, omset: formatCompact(value), growth: formatPct(ratio), sign: sign });
+              marks += '<text x="' + (slot + group / 2) + '" y="' + (12 + seriesIndex * 13) + '" text-anchor="middle" fill="' + color + '" font-size="11" font-weight="700">' + esc(formatPct(ratio)) + "</text>";
             }
           });
+          if (growthOn) marks += '<rect class="hit" data-hit="1" data-col="' + index + '" data-year="' + esc(point.label) + '" data-rows="' + esc(JSON.stringify(rows)) + '" x="' + slot.toFixed(1) + '" y="0" width="' + group.toFixed(1) + '" height="' + (pad.t + innerH).toFixed(1) + '" fill="transparent"/>';
         });
       }
       const stepX = kind === "bar" ? innerW / n : innerW / Math.max(n - 1, 1);
@@ -930,13 +940,26 @@
       const tip = chart ? chart.querySelector(".tip") : null;
       if (!tip) return;
       const sign = hit.getAttribute("data-sign");
-      tip.innerHTML = "<b>" + esc(hit.getAttribute("data-name") || "") + "</b><div>" + esc(hit.getAttribute("data-label") || "") + "</div><div>Omset " + esc(hit.getAttribute("data-omset") || "") + '</div><div class="' + (sign === "down" ? "gdown" : sign === "up" ? "gup" : "") + '">Growth ' + esc(hit.getAttribute("data-growth") || "") + "</div>";
+      const column = hit.hasAttribute("data-col");
+      if (column) {
+        const rows = JSON.parse(hit.getAttribute("data-rows") || "[]");
+        const svg = hit.ownerSVGElement;
+        if (svg) svg.querySelectorAll("[data-colbg]").forEach((band) => band.setAttribute("opacity", band.getAttribute("data-colbg") === hit.getAttribute("data-col") ? "1" : "0"));
+        tip.classList.add("sheet");
+        tip.innerHTML = "<b>" + esc(hit.getAttribute("data-year") || "") + "</b>" + rows.map((row) => '<div class="line"><span style="color:' + esc(row.color) + '">' + esc(row.name) + '</span><span class="num">' + esc(row.omset) + '</span><span class="' + (row.sign === "down" ? "gdown" : row.sign === "up" ? "gup" : "") + '">' + esc(row.growth) + "</span></div>").join("");
+      } else {
+        tip.classList.remove("sheet");
+        tip.innerHTML = "<b>" + esc(hit.getAttribute("data-name") || "") + "</b><div>" + esc(hit.getAttribute("data-label") || "") + "</div><div>Omset " + esc(hit.getAttribute("data-omset") || "") + '</div><div class="' + (sign === "down" ? "gdown" : sign === "up" ? "gup" : "") + '">Growth ' + esc(hit.getAttribute("data-growth") || "") + "</div>";
+      }
       tip.classList.add("on");
       const box = chart.getBoundingClientRect();
       const spot = hit.getBoundingClientRect();
-      const left = Math.min(Math.max(8, spot.left - box.left + 14), Math.max(8, box.width - tip.offsetWidth - 8));
-      let top = spot.top - box.top - tip.offsetHeight - 10;
-      if (top < 4) top = spot.bottom - box.top + 10;
+      const left = column
+        ? Math.min(Math.max(8, spot.left - box.left + spot.width / 2 - tip.offsetWidth / 2), Math.max(8, box.width - tip.offsetWidth - 8))
+        : Math.min(Math.max(8, spot.left - box.left + 14), Math.max(8, box.width - tip.offsetWidth - 8));
+      let top = column ? spot.top - box.top + 28 : spot.top - box.top - tip.offsetHeight - 10;
+      if (!column && top < 4) top = spot.bottom - box.top + 10;
+      if (column && top + tip.offsetHeight > box.height - 8) top = Math.max(8, box.height - tip.offsetHeight - 24);
       tip.style.left = left + "px";
       tip.style.top = top + "px";
     });
@@ -944,7 +967,9 @@
       const hit = event.target.closest("[data-hit]");
       if (!hit || hit.contains(event.relatedTarget)) return;
       const tip = hit.closest(".chart") ? hit.closest(".chart").querySelector(".tip") : null;
-      if (tip) tip.classList.remove("on");
+      if (tip) { tip.classList.remove("on"); tip.classList.remove("sheet"); }
+      const svg = hit.ownerSVGElement;
+      if (svg) svg.querySelectorAll("[data-colbg]").forEach((band) => band.setAttribute("opacity", "0"));
     });
 
     let pending = null;
