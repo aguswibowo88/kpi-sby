@@ -706,7 +706,7 @@
             });
             const slot = Math.max(pad.l, x - step / 2);
             const edge = Math.min(W - pad.r, x + step / 2);
-            marks += '<rect data-colbg="' + index + '" x="' + slot.toFixed(1) + '" y="4" width="' + Math.max(1, edge - slot).toFixed(1) + '" height="' + (base - 4).toFixed(1) + '" fill="#d5d3ce" opacity="0" pointer-events="none"/>';
+            marks += '<line class="hover-rule" data-col="' + index + '" x1="' + x.toFixed(1) + '" y1="' + pad.t + '" x2="' + x.toFixed(1) + '" y2="' + base.toFixed(1) + '" stroke="#cfc9be" stroke-width="1" opacity="0" pointer-events="none"/>';
             marks += '<rect class="hit" data-hit="1" data-col="' + index + '" data-year="' + esc(point.label) + '" data-rows="' + esc(JSON.stringify(rows)) + '" x="' + slot.toFixed(1) + '" y="0" width="' + Math.max(1, edge - slot).toFixed(1) + '" height="' + base.toFixed(1) + '" fill="transparent"/>';
           });
         }
