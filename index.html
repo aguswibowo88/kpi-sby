@@ -555,8 +555,8 @@
 
     function chartSvg(points, series, kind, withGrowth) {
       const growthOn = Boolean(withGrowth) && kind === "bar";
-      const W = 760, H = growthOn ? 318 : 280;
-      const pad = { l: 42, r: 16, t: growthOn ? 14 + series.length * 13 : 12, b: 28 };
+      const W = 760, H = 280;
+      const pad = { l: 42, r: 16, t: 12, b: 28 };
       const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
       let max = 1;
       points.forEach((point) => series.forEach((item) => { max = Math.max(max, Number(point[item.key]) || 0); }));
@@ -661,10 +661,8 @@
             marks += '<rect x="' + (groupX + seriesIndex * bw) + '" y="' + y + '" width="' + (bw - 1.5) + '" height="' + Math.max(0, pad.t + innerH - y) + '" fill="' + item.color + '" rx="2"/>';
             if (growthOn) {
               const ratio = growthOf(value, index === 0 ? null : Number(points[index - 1][item.key]) || 0);
-              const color = ratio == null ? "#6f675e" : ratio < 0 ? "#b85c38" : "#0e6b52";
               const sign = ratio == null ? "flat" : ratio < 0 ? "down" : "up";
               rows.push({ name: item.name, color: item.color, omset: formatCompact(value), growth: formatPct(ratio), sign: sign });
-              marks += '<text x="' + (slot + group / 2) + '" y="' + (12 + seriesIndex * 13) + '" text-anchor="middle" fill="' + color + '" font-size="11" font-weight="700">' + esc(formatPct(ratio)) + "</text>";
             }
           });
           if (growthOn) marks += '<rect class="hit" data-hit="1" data-col="' + index + '" data-year="' + esc(point.label) + '" data-rows="' + esc(JSON.stringify(rows)) + '" x="' + slot.toFixed(1) + '" y="0" width="' + group.toFixed(1) + '" height="' + (pad.t + innerH).toFixed(1) + '" fill="transparent"/>';
