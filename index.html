@@ -1165,12 +1165,12 @@
       state.voice = { status: "loading", answer: "", audio: "", audioError: null, error: "" };
       render();
       try {
-        const payload = { prompt: analisaPrompt(state.data) };
+        const question = analisaPrompt(state.data);
         console.log("Analisa POST", ANALISA_URL);
         const response = await fetch(ANALISA_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ question: question })
         });
         const raw = await response.text();
         let data;
