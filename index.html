@@ -943,7 +943,7 @@
       return '<div class="stack"><section class="panel"><p class="kicker">Irisan evaluasi</p><h2>Pilih laporan yang dulu terpisah</h2><p class="sub">E-COM, GT, Hardware, dan MT sekarang satu data. Gabungkan kategori dan segmen sesuai yang ingin ditinjau.</p>'
         + chips(kats, "kat", state.slice.kategori) + chips(segs, "seg", state.slice.seg) + "</section>"
         + '<div class="grid4">'
-        + stat("Omset " + windowLabel, formatCompact(report.ytd), report.yoy, "vs periode sama")
+        + stat("Omset " + windowLabel, formatCompact(report.ytd), report.yoy, "vs Periode yang sama (" + (yearOf(data.asOf) - 1) + ")")
         + stat("Forecast " + report.forecastLabel, formatCompact(report.forecastValue), report.forecastGrowth, "musiman × level 12 bulan")
         + stat("Pelanggan aktif", formatQty(report.customers), undefined, formatQty(report.qty) + " pcs terkirim")
         + stat("Pemimpin", report.customersRank[0] ? report.customersRank[0].name : "–", undefined, report.brandsRank[0] ? "Merek: " + report.brandsRank[0].name : "Belum ada merek")
