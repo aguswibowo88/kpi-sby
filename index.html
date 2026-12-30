@@ -961,7 +961,7 @@
         + (report.mix.length > 1 ? panel("Bauran", state.slice.seg === "ALL" ? "Komposisi segmen" : "Komposisi kategori", "Bagian omset pada " + windowLabel + ".", mixBars(report.mix, "")) : "")
         + '<div class="grid2">'
         + panel("3 tahun", "Merek", windowLabel.split(" ").slice(0, 1).join(" ") + " setiap tahun, bukan tahun penuh.", yearChart(report.brandYears))
-        + panel("3 tahun", "Pelanggan", "Periode yang sama, lima pelanggan terbesar.", yearChart(report.customerYears, true))
+        + panel("3 tahun", "Pelanggan", "Periode yang sama, lima pelanggan terbesar.", yearChart({ years: report.customerYears.years, series: report.customerYears.series.map((item) => ({ ...item, name: customerTitle(item.name) })) }, true))
         + "</div>"
         + panel("Top 10", "Item penjualan tertinggi", "Diurutkan dari rata-rata omset bulanan " + recent + ".", saleChart(report.stock.map((item) => ({ name: item.name, value: formatCompact(item.avg), width: Math.max(4, (item.avg / Math.max(...report.stock.map((row) => row.avg), 1)) * 100) }))))
         + panel("Penurunan", "Item yang masih jual, tetapi turun", recent + " dibanding " + prior + ".", saleChart(report.declines.map((item) => { const remain = item.prior > 0 ? Math.min(100, Math.max(0, (item.recent / item.prior) * 100)) : 0; return { name: item.overlap ? item.name + " · juga Top 10" : item.name, value: formatPct(item.pct), down: true, width: remain, lost: 100, meta: ["Sebelum " + formatCompact(item.prior), "Sesudah " + formatCompact(item.recent)] }; }), "Tidak ada item yang turun pada irisan ini."))
