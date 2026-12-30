@@ -935,6 +935,11 @@
         const series = block.years.map((year, index) => ({ key: "y" + year, name: String(year), color: YEAR_COLORS[index % YEAR_COLORS.length] }));
         return chartSvg(points, series, "bar", false, false, true, wrap);
       };
+      const customerTitle = (name) => {
+        const text = String(name || "");
+        if (!text || /[a-z]/.test(text)) return text;
+        return text.toLowerCase().replace(/\b[\p{L}\p{N}]/gu, (char) => char.toUpperCase());
+      };
       const momLow = report.mom.length ? Math.min(...report.mom.map((item) => item.pct)) : null;
       const momHigh = report.mom.length ? Math.max(...report.mom.map((item) => item.pct)) : null;
       const momMax = Math.max(...report.mom.map((item) => Math.abs(item.pct)), 0.01);
@@ -950,7 +955,7 @@
         + "</div>"
         + panel("Tren", "Penjualan dan prediksi bulan depan", "Aktual sampai " + periodLabel(data.asOf) + ". Forecast memakai omset bulan yang sama tahun lalu, dikali rasio 12 bulan terakhir terhadap 12 bulan sebelumnya.", chartSvg(report.trend, [{ key: "aktual", name: "Aktual", color: "#0e6b52" }, { key: "forecast", name: "Forecast", color: "#b85c38" }], "trend") + '<p class="muted">Bulan terakhir ' + esc(formatCompact(lastActual)) + ". Proyeksi " + esc(report.forecastLabel) + ': <b class="num" style="color:var(--ink)">' + esc(formatCompact(report.forecastValue)) + "</b> " + delta(report.forecastGrowth) + "</p>")
         + '<div class="grid2">'
-        + panel("Kanal", "Pelanggan terbesar", "Omset " + windowLabel + ", enam teratas.", rankBars(report.customersRank))
+        + panel("Kanal", "Pelanggan terbesar", "Omset " + windowLabel + ", enam teratas.", rankBars(report.customersRank.map((item) => ({ ...item, name: customerTitle(item.name) }))))
         + panel("Merek", "Merek terbesar", "Omset " + windowLabel + ".", rankBars(report.brandsRank))
         + "</div>"
         + (report.mix.length > 1 ? panel("Bauran", state.slice.seg === "ALL" ? "Komposisi segmen" : "Komposisi kategori", "Bagian omset pada " + windowLabel + ".", mixBars(report.mix, "")) : "")
