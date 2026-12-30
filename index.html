@@ -812,7 +812,10 @@
       const every = n > 14 ? Math.ceil(n / 8) : 1;
       let labels = "";
       points.forEach((point, index) => {
-        if (!wrapOn && index % every && index !== n - 1) return;
+        if (kind === "trend") {
+          if (index === n - 1) return;
+          if (index % every && index !== n - 2) return;
+        } else if (!wrapOn && index % every && index !== n - 1) return;
         const x = kind === "bar" ? pad.l + index * stepX + stepX / 2 : pad.l + index * stepX;
         const color = aboveOn ? "#161616" : "#6f675e";
         const size = aboveOn ? 13 : 11;
