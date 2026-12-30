@@ -266,6 +266,7 @@
       const yearIndex = header.indexOf("TAHUN");
       const monthIndex = header.indexOf("BULAN");
       const customerIndex = header.indexOf("NM_PLG");
+      const kotaIndex = header.indexOf("KOTA");
       const kategoriIndex = header.indexOf("KATEGORI");
       const segIndex = header.indexOf("SEG");
       const brandIndex = header.indexOf("MERK");
@@ -285,6 +286,7 @@
         rows.push({
           year, month, ym: year * 12 + month, kategori, seg,
           customer: String(line[customerIndex] || "").trim(),
+          kota: kotaIndex < 0 ? "" : String(line[kotaIndex] || "").trim(),
           brand: brandIndex < 0 ? "" : String(line[brandIndex] || "").trim(),
           item: itemIndex < 0 ? "" : String(line[itemIndex] || "").trim(),
           status: statusIndex < 0 ? "" : String(line[statusIndex] || "").trim().toUpperCase(),
@@ -433,6 +435,47 @@
         });
       }
       return points;
+    }
+    function cityLabel(raw) {
+      const text = String(raw || "").trim();
+      if (!text || text === "0" || text === "#N/A" || text === "#N/A!") return "Lainnya";
+      return text.toLowerCase().replace(/\b[\p{L}\p{N}]/gu, (char) => char.toUpperCase());
+    }
+    function buildCityComparison(rows, asOf, grain) {
+      if (!asOf || !rows.length) return { points: [], series: [] };
+      const month = monthOf(asOf);
+      const totals = new Map();
+      rows.forEach((row) => {
+        if (row.ym > asOf) return;
+        const name = cityLabel(row.kota);
+        totals.set(name, (totals.get(name) || 0) + row.amount);
+      });
+      const ranked = [...totals.entries()].filter((item) => item[0] !== "Lainnya").sort((a, b) => b[1] - a[1]);
+      const top = ranked.slice(0, 6).map((item) => item[0]);
+      const names = ranked.length > 6 || (totals.get("Lainnya") || 0) !== 0 ? top.concat("Lainnya") : top;
+      const keys = new Map(names.map((name, index) => [name, "c" + index]));
+      const points = [];
+      if (grain === "month") {
+        for (let ym = asOf - 17; ym <= asOf; ym += 1) points.push({ label: ymLabel(ym) });
+      } else {
+        const firstYear = rows.reduce((min, row) => Math.min(min, row.year), yearOf(asOf));
+        for (let year = firstYear; year <= yearOf(asOf); year += 1) points.push({ label: String(year) });
+      }
+      points.forEach((point) => names.forEach((_, index) => { point["c" + index] = 0; }));
+      const index = new Map(points.map((point, i) => [grain === "month" ? asOf - 17 + i : Number(point.label), i]));
+      rows.forEach((row) => {
+        if (row.ym > asOf) return;
+        let key = null;
+        if (grain === "month") { if (row.ym < asOf - 17) return; key = row.ym; }
+        else if (row.month <= month) key = row.year;
+        if (key == null || !index.has(key)) return;
+        const name = cityLabel(row.kota);
+        const seriesKey = keys.get(top.includes(name) ? name : "Lainnya");
+        if (!seriesKey) return;
+        points[index.get(key)][seriesKey] += row.amount;
+      });
+      const colors = ["#24344d", "#0e6b52", "#b85c38", "#1f6f8b", "#6b4c7a", "#8a7049", "#8d8478"];
+      return { points, series: names.map((name, i) => ({ key: "c" + i, name, color: colors[i % colors.length] })) };
     }
     function scoreboard(rows, asOf) {
       const now = ytdRange(asOf);
@@ -890,6 +933,10 @@
       const storeNote = state.grain === "year"
         ? "Tahun sebelum " + year + " dihitung satu tahun penuh. Tahun " + year + " dihitung " + windowLabel.toLowerCase() + ". Toko tidak aktif pernah transaksi, tetapi transaksi terakhirnya sudah lebih dari 1 tahun."
         : "18 bulan terakhir. Satu nama pelanggan unik yang punya penjualan pada bulan itu dihitung satu toko.";
+      const city = buildCityComparison(data.rows, asOf, state.grain);
+      const cityNote = state.grain === "year"
+        ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara. Enam kota terbesar ditampilkan, sisanya digabung sebagai Lainnya."
+        : "18 bulan terakhir sampai periode resmi. Enam kota terbesar ditampilkan, sisanya digabung sebagai Lainnya.";
       const note = state.grain === "year"
         ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara dengan tahun sebelumnya."
         : "18 bulan terakhir sampai periode resmi. Sumbu dalam miliar rupiah.";
@@ -915,6 +962,7 @@
         + panel("Perbandingan 2", "Consumer Good: GT vs MT vs E-COM", "Omset consumer good dipecah menurut segmen distribusi.", chartSvg(points, CG_SEG, kind, kind === "bar") + latestLine(points, CG_SEG))
         + panel("Perbandingan 3", "Hardware: GT vs MT vs E-COM", "Kanal E-COM hardware memang kecil. Garisnya tetap ditampilkan supaya perbandingannya utuh.", chartSvg(points, HW_SEG, kind, kind === "bar") + latestLine(points, HW_SEG))
         + panel("Perbandingan 4", "Jumlah toko yang transaksi", storeNote, chartSvg(storePoints, state.grain === "year" ? STORE_YEAR : STORE, "area", true, true) + latestLine(storePoints, state.grain === "year" ? STORE_YEAR : STORE, true))
+        + panel("Perbandingan 5", "Omset per kota", cityNote, chartSvg(city.points, city.series, kind, kind === "bar") + latestLine(city.points, city.series))
         + "</div>";
     }
 
