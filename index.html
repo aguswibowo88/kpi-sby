@@ -1295,6 +1295,49 @@
     }
     render();
     load(false);
+    const APPS_SCRIPT_AI_URL = "https://script.google.com/macros/s/AKfycbwLU6bYxZG5PsDVe74m_zy9Q8rcn3llYnLAZsr_6U9Em17ys2gePmtg4Tt64TrDrZfS/exec";
+
+async function tanyaAIDanPutarSuara(pertanyaan = "Berikan ringkasan analisa KPI bulan ini.") {
+  const hasilEl = document.getElementById("hasil-analisa-ai"); // sesuaikan dengan id elemen teks di dashboard
+  const tombolEl = document.getElementById("btn-analisa-ai");  // sesuaikan dengan id tombol Analisa
+
+  if (tombolEl) {
+    tombolEl.disabled = true;
+    tombolEl.textContent = "Menganalisa & Menyiapkan Suara...";
+  }
+  if (hasilEl) {
+    hasilEl.textContent = "Sedang memproses data KPI...";
+  }
+
+  try {
+    const response = await fetch(APPS_SCRIPT_AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" }, // pakai text/plain agar bebas error CORS di Apps Script
+      body: JSON.stringify({ question: pertanyaan })
+    });
+
+    const data = await response.json();
+
+    if (hasilEl) {
+      hasilEl.textContent = data.answer || "Analisa selesai.";
+    }
+
+    if (data.audio) {
+      const player = new Audio(data.audio);
+      player.play().catch(err => console.warn("Audio autoplay dicegah browser:", err));
+    }
+  } catch (err) {
+    console.error("Error AI:", err);
+    if (hasilEl) {
+      hasilEl.textContent = "Gagal menghubungi server AI: " + err.message;
+    }
+  } finally {
+    if (tombolEl) {
+      tombolEl.disabled = false;
+      tombolEl.textContent = "Analisa AI + Suara";
+    }
+  }
+}
   </script>
 </body>
 </html>
