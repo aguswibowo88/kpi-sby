@@ -618,11 +618,38 @@
       };
     }
 
-    function chartSvg(points, series, kind, withGrowth, asCount, above) {
+    function chartSvg(points, series, kind, withGrowth, asCount, above, wrap) {
       const growthOn = Boolean(withGrowth) && (kind === "bar" || kind === "area");
       const aboveOn = Boolean(above) && kind === "bar";
-      const W = 760, H = aboveOn ? 296 : 280;
-      const pad = { l: asCount ? 48 : 42, r: 16, t: aboveOn ? 28 : 12, b: 28 };
+      const wrapOn = Boolean(wrap) && kind === "bar";
+      const W = 760;
+      const padL = asCount ? 48 : 42;
+      const padR = 16;
+      const n = Math.max(points.length, 1);
+      const groupW = (W - padL - padR) / n;
+      function wrapLabel(text) {
+        const maxChars = Math.max(8, Math.floor((groupW - 12) / 9));
+        const words = String(text || "").split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = "";
+        words.forEach((word) => {
+          const next = line ? line + " " + word : word;
+          if (line && next.length > maxChars) { lines.push(line); line = word; }
+          else line = next;
+        });
+        if (line) lines.push(line);
+        const fitted = [];
+        lines.forEach((part) => {
+          if (part.length <= maxChars) fitted.push(part);
+          else for (let i = 0; i < part.length; i += maxChars) fitted.push(part.slice(i, i + maxChars));
+        });
+        return fitted.length ? fitted : [""];
+      }
+      const labelLines = points.map((point) => wrapOn ? wrapLabel(point.label) : [point.label]);
+      const lineCount = labelLines.reduce((max, lines) => Math.max(max, lines.length), 1);
+      const extra = wrapOn ? Math.max(0, 12 + lineCount * 16 - 28) : 0;
+      const H = (aboveOn ? 296 : 280) + extra;
+      const pad = { l: padL, r: padR, t: aboveOn ? 28 : 12, b: 28 + extra };
       const formatValue = asCount ? formatQty : formatCompact;
       const formatTick = asCount ? formatQty : formatAxis;
       const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
@@ -636,7 +663,6 @@
         grid += '<line x1="' + pad.l + '" y1="' + y + '" x2="' + (W - pad.r) + '" y2="' + y + '" stroke="#e4dcd0"/>';
         grid += '<text x="' + (pad.l - 6) + '" y="' + (y + 4) + '" text-anchor="end" fill="#6f675e" font-size="11">' + esc(formatTick(value)) + "</text>";
       }
-      const n = Math.max(points.length, 1);
       let marks = "";
       function priorOf(index, key) {
         for (let i = index - 1; i >= 0; i -= 1) {
@@ -786,9 +812,18 @@
       const every = n > 14 ? Math.ceil(n / 8) : 1;
       let labels = "";
       points.forEach((point, index) => {
-        if (index % every && index !== n - 1) return;
+        if (!wrapOn && index % every && index !== n - 1) return;
         const x = kind === "bar" ? pad.l + index * stepX + stepX / 2 : pad.l + index * stepX;
-        labels += '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" fill="' + (aboveOn ? "#161616" : "#6f675e") + '" font-size="' + (aboveOn ? 13 : 11) + '"' + (aboveOn ? ' font-weight="600"' : "") + ">" + esc(point.label) + "</text>";
+        const color = aboveOn ? "#161616" : "#6f675e";
+        const size = aboveOn ? 13 : 11;
+        const weight = aboveOn ? ' font-weight="600"' : "";
+        if (!wrapOn) {
+          labels += '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" fill="' + color + '" font-size="' + size + '"' + weight + ">" + esc(point.label) + "</text>";
+          return;
+        }
+        const lines = labelLines[index];
+        const axis = pad.t + innerH;
+        labels += '<text text-anchor="middle" fill="' + color + '" font-size="' + size + '"' + weight + ">" + lines.map((line, lineIndex) => '<tspan x="' + x + '" y="' + (axis + 16 + lineIndex * 15) + '">' + esc(line) + "</tspan>").join("") + "</text>";
       });
       const legend = (kind === "trend"
         ? [{ name: "Aktual", color: "#0e6b52" }, { name: "Forecast", color: "#b85c38" }]
@@ -888,14 +923,14 @@
       const kats = [{ id: "ALL", label: "Semua kategori" }, { id: "CONSUMER GOOD", label: "Consumer Good" }, { id: "HARDWARE", label: "Hardware" }];
       const segs = [{ id: "ALL", label: "Semua segmen" }, { id: "GT", label: "GT" }, { id: "MT", label: "MT" }, { id: "E-COM", label: "E-COM" }];
       const chips = (list, key, current) => '<div class="chips">' + list.map((item) => '<button type="button" class="chip' + (current === item.id ? " on" : "") + '" data-act="' + key + ":" + item.id + '">' + esc(item.label) + "</button>").join("") + "</div>";
-      const yearChart = (block) => {
+      const yearChart = (block, wrap) => {
         const points = block.series.map((item) => {
           const row = { label: item.name };
           block.years.forEach((year, index) => { row["y" + year] = item.values[index] || 0; });
           return row;
         });
         const series = block.years.map((year, index) => ({ key: "y" + year, name: String(year), color: YEAR_COLORS[index % YEAR_COLORS.length] }));
-        return chartSvg(points, series, "bar", false, false, true);
+        return chartSvg(points, series, "bar", false, false, true, wrap);
       };
       const momLow = report.mom.length ? Math.min(...report.mom.map((item) => item.pct)) : null;
       const momHigh = report.mom.length ? Math.max(...report.mom.map((item) => item.pct)) : null;
@@ -918,7 +953,7 @@
         + (report.mix.length > 1 ? panel("Bauran", state.slice.seg === "ALL" ? "Komposisi segmen" : "Komposisi kategori", "Bagian omset pada " + windowLabel + ".", mixBars(report.mix, "")) : "")
         + '<div class="grid2">'
         + panel("3 tahun", "Merek", windowLabel.split(" ").slice(0, 1).join(" ") + " setiap tahun, bukan tahun penuh.", yearChart(report.brandYears))
-        + panel("3 tahun", "Pelanggan", "Periode yang sama, lima pelanggan terbesar.", yearChart(report.customerYears))
+        + panel("3 tahun", "Pelanggan", "Periode yang sama, lima pelanggan terbesar.", yearChart(report.customerYears, true))
         + "</div>"
         + panel("Top 10", "Item penjualan tertinggi", "Diurutkan dari rata-rata omset bulanan " + recent + ".", saleChart(report.stock.map((item) => ({ name: item.name, value: formatCompact(item.avg), width: Math.max(4, (item.avg / Math.max(...report.stock.map((row) => row.avg), 1)) * 100) }))))
         + panel("Penurunan", "Item yang masih jual, tetapi turun", recent + " dibanding " + prior + ".", saleChart(report.declines.map((item) => { const remain = item.prior > 0 ? Math.min(100, Math.max(0, (item.recent / item.prior) * 100)) : 0; return { name: item.overlap ? item.name + " · juga Top 10" : item.name, value: formatPct(item.pct), down: true, width: remain, lost: 100, meta: ["Sebelum " + formatCompact(item.prior), "Sesudah " + formatCompact(item.recent)] }; }), "Tidak ada item yang turun pada irisan ini."))
