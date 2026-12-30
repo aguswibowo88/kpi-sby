@@ -402,7 +402,7 @@
         if (row.ym > asOf || row.amount <= 0 || !row.customer) return;
         let key = null;
         if (grain === "month") { if (row.ym < asOf - 17) return; key = row.ym; }
-        else if (row.month <= month) key = row.year;
+        else if (row.year < yearOf(asOf) || row.month <= month) key = row.year;
         if (key == null || !index.has(key)) return;
         sets[index.get(key)].add(row.customer.toUpperCase());
       });
@@ -418,7 +418,7 @@
         });
         const timelines = [...history.values()].map((seen) => [...seen].sort((a, b) => a - b));
         points.forEach((point) => {
-          const reference = Number(point.label) * 12 + month;
+          const reference = Number(point.label) * 12 + (Number(point.label) < yearOf(asOf) ? 12 : month);
           const cutoff = reference - 12;
           let inactive = 0;
           timelines.forEach((list) => {
@@ -850,7 +850,7 @@
       const kind = state.grain === "month" ? "line" : "bar";
       const storePoints = buildStoreComparison(data.rows, asOf, state.grain);
       const storeNote = state.grain === "year"
-        ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara. Toko tidak aktif pernah transaksi, tetapi transaksi terakhirnya sudah lebih dari 1 tahun."
+        ? "Tahun sebelum " + year + " dihitung satu tahun penuh. Tahun " + year + " dihitung " + windowLabel.toLowerCase() + ". Toko tidak aktif pernah transaksi, tetapi transaksi terakhirnya sudah lebih dari 1 tahun."
         : "18 bulan terakhir. Satu nama pelanggan unik yang punya penjualan pada bulan itu dihitung satu toko.";
       const note = state.grain === "year"
         ? "Setiap tahun hanya dihitung " + windowLabel.toLowerCase() + ", supaya " + year + " setara dengan tahun sebelumnya."
